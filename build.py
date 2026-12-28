@@ -638,6 +638,7 @@ def collect_places(site, series):
             pts.append({
                 "id": f'{s["slug"]}-{i}',
                 "name": pl.get("name") or s["title"],
+                "series_title": s["title"],
                 "city": s.get("city") or s["title"],
                 "lat": float(pl["lat"]), "lng": float(pl["lng"]),
                 "count": len(shots),
@@ -651,89 +652,656 @@ def collect_places(site, series):
 
 def page_map(site, series, pts, cjk=None):
     base = ""
-    n_city = len({p["city"] for p in pts})
     n_shot = sum(p["count"] for p in pts)
-    lat0 = sum(p["lat"] for p in pts) / len(pts)
-    lng0 = sum(p["lng"] for p in pts) / len(pts)
 
+    # 按城市汇总（保持出现顺序）
+    cities = []
+    city_map = {}
     for p in pts:
         p["uri"] = make_round(p["cover"], os.path.join(DIST, "map", "pin-%s.webp" % p["slug"]))
+        c = p["city"]
+        if c not in city_map:
+            city_map[c] = {"name": c, "pins": []}
+            cities.append(city_map[c])
+        city_map[c]["pins"].append(p)
+    n_city = len(cities)
+
+    clusters = []
+    for cm in cities:
+        cpins = cm["pins"]
+        clat = sum(x["lat"] for x in cpins) / len(cpins)
+        clng = sum(x["lng"] for x in cpins) / len(cpins)
+        ccount = sum(x["count"] for x in cpins)
+        # 优先挑有特色或张数最多的封面
+        ccover = max(cpins, key=lambda x: x["count"])["uri"]
+        clusters.append({
+            "city": cm["name"],
+            "lat": clat,
+            "lng": clng,
+            "places": len(cpins),
+            "count": ccount,
+            "uri": ccover,
+        })
 
     def one(p):
         cls = "pin lb-top" if p.get("label_top") else "pin"
+        tip = f'{p["series_title"]} · {p["name"]} · {p["count"]} 幅'
         return (
-            '  <a class="%s" data-lat="%.6f" data-lng="%.6f" href="%s" title="%s · %d 张">\n'
+            '  <a class="%s" data-kind="place" data-city="%s" data-lat="%.6f" data-lng="%.6f" href="%s" title="%s">\n'
             '    <span class="pin-dot"><img src="%s" alt=""><i>%d</i></span>\n'
             '    <span class="pin-name">%s</span>\n'
             '  </a>'
-        ) % (cls, p["lat"], p["lng"], p["href"], esc(p["name"]), p["count"],
+        ) % (cls, esc(p["city"]), p["lat"], p["lng"], p["href"], esc(tip),
              p["uri"], p["count"], esc(p["name"]))
 
-    pin_html = "\n".join(one(p) for p in pts)
-    coords = ",".join("[%.6f,%.6f]" % (p["lat"], p["lng"]) for p in pts)
+    def one_cluster(cl):
+        tip = f'{cl["city"]} · {cl["places"]} 处 · {cl["count"]} 幅'
+        return (
+            '  <button type="button" class="pin is-cluster" data-kind="cluster" data-city="%s" data-lat="%.6f" data-lng="%.6f" title="%s">\n'
+            '    <span class="pin-dot"><img src="%s" alt=""><i>%d</i></span>\n'
+            '    <span class="pin-name">%s · %d 处</span>\n'
+            '  </button>'
+        ) % (esc(cl["city"]), cl["lat"], cl["lng"], esc(tip),
+             cl["uri"], cl["count"], esc(cl["city"]), cl["places"])
 
+    pin_html = "\n".join(one(p) for p in pts)
+    cluster_html = "\n".join(one_cluster(cl) for cl in clusters)
+
+    tabs_html = [f'<button type="button" class="map-tab is-on" data-city="all">全部 <span>{len(pts)}</span></button>']
+    for cm in cities:
+        tabs_html.append(
+            f'<button type="button" class="map-tab" data-city="{esc(cm["name"])}">'
+            f'{esc(cm["name"])} <span>{len(cm["pins"])}</span></button>'
+        )
+
+    pts_json = json.dumps([
+        {
+            "city": p["city"],
+            "name": p["name"],
+            "series": p["series_title"],
+            "lat": p["lat"],
+            "lng": p["lng"],
+            "count": p["count"],
+        } for p in pts
+    ], ensure_ascii=False)
+
+    head_text = pts[0]["city"] if n_city == 1 else f"{n_city} 个城市"
+    head_kick = "足迹地图" if n_city > 1 else "足迹地图 · 城市"
     key = (site.get("map_key") or "").strip()
-    if key:
-        sdk = '<script src="https://map.qq.com/api/gljs?v=1.exp&key=%s"></script>' % key
-    else:
-        sdk = ('<script>window._TMapSecurityConfig={serviceHost:'
-               '"http://127.0.0.1:__WB_HTTP_PORT__/_TMapService/_wbt/__WB_TMAP_SECRET__"};</script>\n'
-               '<script src="https://map.qq.com/api/gljs?v=1.exp"></script>')
 
     body = head_common(site, series, None, base, "light",
                        f'地图 — {site["brand"]}', f'{n_city} 个城市 · {len(pts)} 个地点', "", cjk, "map")
-    head_text = pts[0]["city"] if n_city == 1 else f"{n_city} 个城市"
-    head_kick = "地图" if n_city > 1 else "地图 · 城市"
 
-    body += f"""<main class="map-main">
-  <div id="map"></div>
-  <div id="pins">
-{pin_html}
-  </div>
-  <div class="map-panel">
-    <p class="map-kicker">{head_kick}</p>
-    <h1>{esc(head_text)}</h1>
-    <p class="map-meta">{len(pts)} 个地点 · {n_shot} 张照片</p>
-  </div>
-</main>
-{sdk}
+    if key:
+        map_canvas_html = '<div id="map"></div>'
+        engine_js = f"""<script src="https://map.qq.com/api/gljs?v=1.exp&key={key}"></script>
 <script>
 (function(){{
-  var PTS=[{coords}];
-  function fitZoom(){{
-    var el=document.getElementById("map");
-    var w=el.clientWidth||window.innerWidth, h=el.clientHeight||window.innerHeight;
-    var la=PTS.map(function(p){{return p[0];}}), ln=PTS.map(function(p){{return p[1];}});
-    var n0=Math.min.apply(null,la), n1=Math.max.apply(null,la);
-    var e0=Math.min.apply(null,ln), e1=Math.max.apply(null,ln);
-    var dlat=Math.max(n1-n0,0.0015), dlng=Math.max(e1-e0,0.0015);
-    var zx=Math.log2(360*w/(256*dlng*2.4));
-    var zy=Math.log2(360*h/(256*dlat*2.9));
-    return Math.max(3,Math.min(17,Math.min(zx,zy)));
-  }}
-  var map=new TMap.Map("map",{{center:new TMap.LatLng({lat0:.6f},{lng0:.6f}),zoom:fitZoom(),pitch:0,rotation:0,
-    baseMap:{{type:"vector"}}}});
+  var PTS={pts_json};
+  var mapEl=document.getElementById("map");
+  document.body.classList.add("tmap-active");
+  var h1=document.getElementById("map-title");
+  var meta=document.getElementById("map-meta");
+  var hint=document.getElementById("map-hint");
+  var pins=[].slice.call(document.querySelectorAll(".pin[data-kind='place']"));
+  var clusters=[].slice.call(document.querySelectorAll(".pin[data-kind='cluster']"));
+  var tabs=[].slice.call(document.querySelectorAll(".map-tab"));
+  var activeCity="all";
 
-  /* 标记画在 DOM 层，底图去色不会影响照片本身的颜色 */
-  var pins=[].slice.call(document.querySelectorAll(".pin"));
+  function boundsOf(list){{
+    var la=list.map(function(p){{return p.lat;}}), ln=list.map(function(p){{return p.lng;}});
+    return {{n0:Math.min.apply(null,la),n1:Math.max.apply(null,la),e0:Math.min.apply(null,ln),e1:Math.max.apply(null,ln)}};
+  }}
+  function fitView(list){{
+    var b=boundsOf(list);
+    var w=mapEl.clientWidth||window.innerWidth, h=mapEl.clientHeight||window.innerHeight;
+    var dlat=Math.max(b.n1-b.n0,0.012), dlng=Math.max(b.e1-b.e0,0.015);
+    var zx=Math.log2(360*w/(256*dlng*2.3));
+    var zy=Math.log2(360*h/(256*dlat*2.6));
+    return {{lat:(b.n0+b.n1)/2,lng:(b.e0+b.e1)/2,zoom:Math.max(6.5,Math.min(14.5,Math.min(zx,zy)))}};
+  }}
+  var v0=fitView(PTS);
+  var map=new TMap.Map("map",{{center:new TMap.LatLng(v0.lat,v0.lng),zoom:v0.zoom,pitch:0,rotation:0,baseMap:{{type:"vector"}}}});
+
   function project(lat,lng){{
     var z=map.getZoom(), c=map.getCenter();
     var world=256*Math.pow(2,z);
     var px=function(v){{return (v+180)/360*world;}};
     var py=function(v){{var s=Math.sin(v*Math.PI/180);return (0.5-Math.log((1+s)/(1-s))/(4*Math.PI))*world;}};
-    var el=document.getElementById("map");
-    return {{x:px(lng)-px(c.lng)+el.clientWidth/2, y:py(lat)-py(c.lat)+el.clientHeight/2}};
+    return {{x:px(lng)-px(c.lng)+mapEl.clientWidth/2, y:py(lat)-py(c.lat)+mapEl.clientHeight/2}};
   }}
+  function setCity(city){{
+    activeCity=city;
+    tabs.forEach(function(t){{t.classList.toggle("is-on",t.dataset.city===city);}});
+    var list=city==="all"?PTS:PTS.filter(function(p){{return p.city===city;}});
+    var v=fitView(list);
+    map.easeTo({{center:new TMap.LatLng(v.lat,v.lng),zoom:v.zoom}},{{duration:500}});
+    var shots=list.reduce(function(a,b){{return a+b.count;}},0);
+    if(h1)h1.textContent=city==="all"?("{n_city} 个城市"):city;
+    if(meta)meta.textContent=list.length+" 个地点 · "+shots+" 幅照片";
+  }}
+  tabs.forEach(function(t){{t.addEventListener("click",function(){{setCity(t.dataset.city);}});}});
+  clusters.forEach(function(cl){{cl.addEventListener("click",function(){{setCity(cl.dataset.city);}});}});
+  var zIn=document.getElementById("z-in"), zOut=document.getElementById("z-out"), zAll=document.getElementById("z-all");
+  if(zIn)zIn.addEventListener("click",function(){{map.easeTo({{zoom:Math.min(17,map.getZoom()+1)}},{{duration:250}});}});
+  if(zOut)zOut.addEventListener("click",function(){{map.easeTo({{zoom:Math.max(4,map.getZoom()-1)}},{{duration:250}});}});
+  if(zAll)zAll.addEventListener("click",function(){{setCity("all");}});
+
   function tick(){{
-    for(var i=0;i<pins.length;i++){{
-      var p=pins[i], q=project(+p.dataset.lat,+p.dataset.lng);
+    var z=map.getZoom();
+    var showCluster=z<9.6 && activeCity==="all";
+    if(hint)hint.textContent=showCluster?"点击城市展开 · 滚轮缩放":"拖动浏览 · 点击圆点看照片";
+    clusters.forEach(function(c){{
+      var q=project(+c.dataset.lat,+c.dataset.lng);
+      c.style.display=showCluster?"block":"none";
+      c.style.left=q.x+"px"; c.style.top=q.y+"px";
+    }});
+    pins.forEach(function(p){{
+      var q=project(+p.dataset.lat,+p.dataset.lng);
+      p.style.display=showCluster?"none":"block";
       p.style.left=q.x+"px"; p.style.top=q.y+"px";
-    }}
+    }});
     requestAnimationFrame(tick);
   }}
   tick();
 }})();
-</script>
+</script>"""
+    else:
+        map_canvas_html = '<div id="map"><canvas id="atlas"></canvas></div>'
+        engine_js = f"""<script>
+(function(){{
+  var PTS={pts_json};
+  var mapEl=document.getElementById("map");
+  var canvas=document.getElementById("atlas");
+  var ctx=canvas.getContext("2d");
+  var h1=document.getElementById("map-title");
+  var meta=document.getElementById("map-meta");
+  var hint=document.getElementById("map-hint");
+  var scaleText=document.getElementById("scale-text");
+  var scaleBar=document.getElementById("scale-bar");
+  var pins=[].slice.call(document.querySelectorAll(".pin[data-kind='place']"));
+  var clusters=[].slice.call(document.querySelectorAll(".pin[data-kind='cluster']"));
+  var tabs=[].slice.call(document.querySelectorAll(".map-tab"));
+
+  /* ---------- 矢量地理数据（长三角 · 沪杭区域，GCJ-02 近似轮廓） ---------- */
+  var SEA_BAY=[
+    [32.25,123.00],[32.25,121.40],[31.95,121.65],[31.82,121.82],
+    [31.56,121.94],[31.38,121.52],[31.26,121.74],[31.12,121.86],
+    [30.92,121.95],[30.86,121.86],[30.82,121.62],[30.80,121.46],
+    [30.73,121.34],[30.67,121.22],[30.58,121.02],[30.48,120.86],
+    [30.40,120.71],[30.34,120.54],[30.29,120.41],[30.24,120.45],
+    [30.19,120.56],[30.16,120.72],[30.16,120.92],[30.20,121.14],
+    [30.22,121.36],[30.12,121.60],[30.00,121.85],[29.85,122.25],
+    [29.50,123.00]
+  ];
+  var CHONGMING=[
+    [31.80,121.16],[31.83,121.38],[31.76,121.68],[31.62,121.88],
+    [31.49,121.93],[31.48,121.66],[31.57,121.42],[31.66,121.22]
+  ];
+  var TAIHU=[
+    [31.49,120.14],[31.52,120.32],[31.42,120.48],[31.28,120.51],
+    [31.10,120.46],[30.98,120.32],[30.96,120.12],[31.04,119.95],
+    [31.18,119.92],[31.34,119.97]
+  ];
+  var DIANSHAN=[
+    [31.15,120.90],[31.17,120.99],[31.12,121.03],[31.06,120.98],
+    [31.07,120.91]
+  ];
+  var WEST_LAKE=[
+    [30.260,120.142],[30.258,120.158],[30.249,120.163],[30.237,120.162],
+    [30.226,120.152],[30.224,120.138],[30.233,120.129],[30.246,120.128],
+    [30.255,120.134]
+  ];
+  var QIANTANG=[
+    [29.96,119.86],[30.04,119.95],[30.11,120.04],[30.152,120.095],
+    [30.178,120.124],[30.197,120.162],[30.214,120.198],[30.238,120.232],
+    [30.268,120.285],[30.295,120.355],[30.312,120.440]
+  ];
+  var HUANGPU=[
+    [31.06,121.06],[31.01,121.20],[31.005,121.34],[31.022,121.445],
+    [31.095,121.466],[31.168,121.464],[31.212,121.494],[31.238,121.494],
+    [31.258,121.525],[31.305,121.552],[31.378,121.518]
+  ];
+  var SUZHOU_CK=[
+    [31.245,121.05],[31.236,121.22],[31.228,121.34],[31.230,121.41],
+    [31.244,121.488]
+  ];
+  var GRAND_CANAL=[
+    [30.52,120.25],[30.40,120.19],[30.32,120.14],[30.265,120.155],[30.244,120.210]
+  ];
+  var RAIL_HZ_SH=[
+    [30.292,120.213],[30.43,120.43],[30.53,120.69],[30.76,120.76],
+    [30.90,121.00],[31.01,121.22],[31.194,121.320]
+  ];
+  var LABELS=[
+    {{text:"杭  州  湾",lat:30.48,lng:121.18,min:6,max:10.8,size:13,ls:.32,kind:"water",italic:true}},
+    {{text:"东  海",lat:30.95,lng:122.28,min:6,max:10.4,size:13,ls:.4,kind:"water",italic:true}},
+    {{text:"太  湖",lat:31.22,lng:120.19,min:6,max:10.6,size:12,ls:.22,kind:"water",italic:true}},
+    {{text:"崇 明 岛",lat:31.65,lng:121.50,min:6.5,max:10.6,size:11,ls:.18,kind:"sub"}},
+    {{text:"嘉  兴",lat:30.75,lng:120.76,min:6.8,max:10.3,size:11,ls:.2,kind:"sub"}},
+    {{text:"苏  州",lat:31.30,lng:120.61,min:6.8,max:10.2,size:11,ls:.2,kind:"sub"}},
+    {{text:"杭  州",lat:30.34,lng:120.12,min:6,max:10.2,size:16,ls:.34,kind:"city"}},
+    {{text:"上  海",lat:31.31,lng:121.43,min:6,max:10.2,size:16,ls:.34,kind:"city"}},
+    {{text:"钱 塘 江",lat:30.228,lng:120.238,min:9.4,max:16,size:12,ls:.24,kind:"water",italic:true}},
+    {{text:"西 湖",lat:30.242,lng:120.145,min:9.4,max:16,size:11.5,ls:.16,kind:"water",italic:true}},
+    {{text:"滨 江 区",lat:30.180,lng:120.205,min:10.2,max:15,size:12,ls:.24,kind:"sub"}},
+    {{text:"余 杭 · 仓 前",lat:30.292,lng:120.032,min:10.2,max:15,size:11,ls:.18,kind:"sub"}},
+    {{text:"西 湖 区",lat:30.258,lng:120.095,min:10.4,max:15,size:11,ls:.2,kind:"sub"}},
+    {{text:"黄 浦 江",lat:31.158,lng:121.490,min:9.4,max:16,size:12,ls:.22,kind:"water",italic:true}},
+    {{text:"苏 州 河",lat:31.236,lng:121.280,min:10.0,max:16,size:10.5,ls:.14,kind:"water",italic:true}},
+    {{text:"徐 汇 · 衡 复",lat:31.186,lng:121.425,min:10.1,max:15,size:11,ls:.16,kind:"sub"}},
+    {{text:"浦 东",lat:31.215,lng:121.575,min:9.8,max:15,size:12,ls:.22,kind:"sub"}},
+    {{text:"嘉 定",lat:31.345,lng:121.230,min:9.6,max:15,size:11.5,ls:.2,kind:"sub"}},
+    {{text:"奉 贤",lat:30.895,lng:121.485,min:9.4,max:15,size:11.5,ls:.2,kind:"sub"}}
+  ];
+
+  function palette(){{
+    var r=document.documentElement;
+    var isDark=r.getAttribute("data-theme")==="dark" ||
+      (r.classList.contains("theme-auto") && window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches);
+    if(isDark){{
+      return {{
+        land:"#171410",
+        water:"#1d2221",
+        coast:"rgba(194,163,118,.34)",
+        river:"rgba(130,148,142,.42)",
+        grid:"rgba(234,226,211,.055)",
+        gridTxt:"rgba(194,163,118,.48)",
+        rail:"rgba(194,163,118,.28)",
+        city:"#eae2d3",
+        sub:"rgba(234,226,211,.42)",
+        waterTxt:"rgba(162,182,174,.52)",
+        anchor:"rgba(194,163,118,.68)",
+        compass:"rgba(194,163,118,.62)",
+        vignette:"rgba(0,0,0,.35)"
+      }};
+    }}
+    return {{
+      land:"#efe8db",
+      water:"#dde2dc",
+      coast:"rgba(116,104,88,.34)",
+      river:"#cdd5cf",
+      grid:"rgba(58,46,34,.065)",
+      gridTxt:"rgba(118,106,92,.62)",
+      rail:"rgba(140,106,67,.32)",
+      city:"#2b241c",
+      sub:"rgba(76,65,52,.48)",
+      waterTxt:"rgba(92,108,102,.68)",
+      anchor:"rgba(140,106,67,.72)",
+      compass:"rgba(140,106,67,.68)",
+      vignette:"rgba(84,64,42,.10)"
+    }};
+  }}
+
+  /* ---------- Web Mercator 投影 ---------- */
+  function mercX(lng,z){{ return (lng+180)/360 * 256 * Math.pow(2,z); }}
+  function mercY(lat,z){{
+    var s=Math.sin(lat*Math.PI/180);
+    return (0.5 - Math.log((1+s)/(1-s))/(4*Math.PI)) * 256 * Math.pow(2,z);
+  }}
+  function invMerc(x,y,z){{
+    var w=256*Math.pow(2,z);
+    var lng=x/w*360-180;
+    var n=Math.PI-2*Math.PI*y/w;
+    var lat=180/Math.PI*Math.atan(0.5*(Math.exp(n)-Math.exp(-n)));
+    return {{lat:lat,lng:lng}};
+  }}
+
+  var W=0,H=0,DPR=1;
+  var state={{lat:30.72,lng:120.82,zoom:8.2}};
+  var target=null, animId=0, activeCity="all";
+
+  function proj(lat,lng){{
+    var cx=mercX(state.lng,state.zoom), cy=mercY(state.lat,state.zoom);
+    return {{x:mercX(lng,state.zoom)-cx+W/2, y:mercY(lat,state.zoom)-cy+H/2}};
+  }}
+
+  function fitView(list){{
+    var la=list.map(function(p){{return p.lat;}}), ln=list.map(function(p){{return p.lng;}});
+    var n0=Math.min.apply(null,la), n1=Math.max.apply(null,la);
+    var e0=Math.min.apply(null,ln), e1=Math.max.apply(null,ln);
+    var lat=(n0+n1)/2, lng=(e0+e1)/2;
+    var dprPad=W<640?0.64:0.56;
+    var wSpan=Math.max(1, W*dprPad), hSpan=Math.max(1, H*0.54);
+    var dx=Math.max(mercX(e1,0)-mercX(e0,0), 0.025);
+    var dy=Math.max(mercY(n0,0)-mercY(n1,0), 0.025);
+    var z=Math.min(Math.log2(wSpan/dx), Math.log2(hSpan/dy));
+    if(list.length<=3 && list[0] && list[0].city==="杭州") z=Math.min(z, 11.4);
+    return {{lat:lat, lng:lng, zoom:Math.max(7.2, Math.min(12.2, z))}};
+  }}
+
+  function resize(){{
+    W=mapEl.clientWidth||window.innerWidth;
+    H=mapEl.clientHeight||window.innerHeight;
+    DPR=Math.min(window.devicePixelRatio||1, 2);
+    canvas.width=Math.round(W*DPR);
+    canvas.height=Math.round(H*DPR);
+    canvas.style.width=W+"px";
+    canvas.style.height=H+"px";
+    render();
+  }}
+
+  function drawPoly(coords,fill,stroke,lw){{
+    ctx.beginPath();
+    coords.forEach(function(pt,i){{
+      var q=proj(pt[0],pt[1]);
+      if(i===0)ctx.moveTo(q.x,q.y); else ctx.lineTo(q.x,q.y);
+    }});
+    ctx.closePath();
+    if(fill){{ctx.fillStyle=fill; ctx.fill();}}
+    if(stroke){{ctx.strokeStyle=stroke; ctx.lineWidth=lw||1; ctx.stroke();}}
+  }}
+  function drawLine(coords,stroke,lw,dash){{
+    ctx.save();
+    ctx.beginPath();
+    coords.forEach(function(pt,i){{
+      var q=proj(pt[0],pt[1]);
+      if(i===0)ctx.moveTo(q.x,q.y); else ctx.lineTo(q.x,q.y);
+    }});
+    if(dash)ctx.setLineDash(dash);
+    ctx.strokeStyle=stroke;
+    ctx.lineWidth=lw||1;
+    ctx.lineCap="round";
+    ctx.lineJoin="round";
+    ctx.stroke();
+    ctx.restore();
+  }}
+
+  function drawCompass(col){{
+    var x=W-(W<640?36:54), y=(W<640?40:54), r=W<640?18:22;
+    ctx.save();
+    ctx.translate(x,y);
+    ctx.strokeStyle=col;
+    ctx.fillStyle=col;
+    ctx.lineWidth=1;
+    ctx.beginPath(); ctx.arc(0,0,r,0,Math.PI*2); ctx.stroke();
+    ctx.beginPath();
+    ctx.moveTo(0,-r+3); ctx.lineTo(3.5,0); ctx.lineTo(0,r-3); ctx.lineTo(-3.5,0);
+    ctx.closePath();
+    ctx.stroke();
+    ctx.beginPath();
+    ctx.moveTo(0,-r+3); ctx.lineTo(3.5,0); ctx.lineTo(0,-2); ctx.lineTo(-3.5,0);
+    ctx.closePath();
+    ctx.fill();
+    ctx.font="500 10px 'EB Garamond',Georgia,serif";
+    ctx.textAlign="center";
+    ctx.textBaseline="bottom";
+    ctx.fillText("N",0,-r-4);
+    ctx.restore();
+  }}
+
+  function updateScale(){{
+    if(!scaleBar || !scaleText)return;
+    var mpp=156543.03392*Math.cos(state.lat*Math.PI/180)/Math.pow(2,state.zoom);
+    var steps=[1,2,5,10,20,50,100];
+    var best=steps[0];
+    for(var i=0;i<steps.length;i++){{
+      var px=steps[i]*1000/mpp;
+      if(px>=46 && px<=130){{best=steps[i]; break;}}
+      if(px<46)best=steps[i];
+    }}
+    var width=Math.round(Math.max(40,Math.min(130,best*1000/mpp)));
+    scaleBar.style.width=width+"px";
+    scaleText.textContent=best+" km";
+  }}
+
+  /* 屏幕空间轻度防重叠：返回视觉坐标数组，保证标记互不遮挡 */
+  function separate(items,minDist){{
+    var res=items.map(function(el){{
+      var q=proj(+el.dataset.lat,+el.dataset.lng);
+      return {{el:el, ox:q.x, oy:q.y, x:q.x, y:q.y}};
+    }});
+    for(var it=0;it<16;it++){{
+      for(var i=0;i<res.length;i++){{
+        for(var j=i+1;j<res.length;j++){{
+          var a=res[i], b=res[j];
+          var dx=b.x-a.x, dy=b.y-a.y;
+          var d=Math.sqrt(dx*dx+dy*dy)||0.01;
+          if(d<minDist){{
+            var push=(minDist-d)/2;
+            var ux=dx/d, uy=dy/d;
+            a.x-=ux*push; a.y-=uy*push;
+            b.x+=ux*push; b.y+=uy*push;
+          }}
+        }}
+      }}
+    }}
+    return res;
+  }}
+
+  function render(){{
+    if(!W||!H)return;
+    var pal=palette();
+    ctx.setTransform(DPR,0,0,DPR,0,0);
+
+    // 1. 棉纸底 / 暗房底
+    ctx.fillStyle=pal.land;
+    ctx.fillRect(0,0,W,H);
+
+    // 2. 经纬网
+    var step=state.zoom<8.5?0.5:(state.zoom<10?0.2:(state.zoom<11.5?0.1:0.05));
+    var cx=mercX(state.lng,state.zoom), cy=mercY(state.lat,state.zoom);
+    var tl=invMerc(cx-W/2,cy-H/2,state.zoom), br=invMerc(cx+W/2,cy+H/2,state.zoom);
+    var latMin=Math.floor(br.lat/step)*step, latMax=Math.ceil(tl.lat/step)*step;
+    var lngMin=Math.floor(tl.lng/step)*step, lngMax=Math.ceil(br.lng/step)*step;
+
+    ctx.strokeStyle=pal.grid;
+    ctx.lineWidth=1;
+    ctx.font="10px ui-monospace,'SFMono-Regular',Consolas,monospace";
+    ctx.fillStyle=pal.gridTxt;
+    for(var la=latMin;la<=latMax+1e-6;la+=step){{
+      var y=proj(la,state.lng).y;
+      ctx.beginPath(); ctx.moveTo(0,y); ctx.lineTo(W,y); ctx.stroke();
+      if(y>26 && y<H-26){{
+        ctx.textAlign="left"; ctx.textBaseline="bottom";
+        ctx.fillText(la.toFixed(step<0.1?2:1)+"°N",12,y-3);
+      }}
+    }}
+    for(var ln=lngMin;ln<=lngMax+1e-6;ln+=step){{
+      var x=proj(state.lat,ln).x;
+      ctx.beginPath(); ctx.moveTo(x,0); ctx.lineTo(x,H); ctx.stroke();
+      if(x>46 && x<W-50){{
+        ctx.textAlign="left"; ctx.textBaseline="top";
+        ctx.fillText(ln.toFixed(step<0.1?2:1)+"°E",x+4,10);
+      }}
+    }}
+
+    // 3. 海湾与湖泊
+    drawPoly(SEA_BAY, pal.water, pal.coast, 1.1);
+    drawPoly(CHONGMING, pal.land, pal.coast, 1.0);
+    drawPoly(TAIHU, pal.water, pal.coast, 0.9);
+    drawPoly(DIANSHAN, pal.water, pal.coast, 0.7);
+    drawPoly(WEST_LAKE, pal.water, pal.coast, 0.95);
+
+    // 4. 河流
+    var rScale=Math.max(1, Math.min(2.6, (state.zoom-7)*0.55));
+    drawLine(QIANTANG, pal.river, 4.5*rScale);
+    drawLine(QIANTANG, pal.coast, 0.7);
+    drawLine(HUANGPU, pal.river, 3.2*rScale);
+    drawLine(HUANGPU, pal.coast, 0.6);
+    drawLine(SUZHOU_CK, pal.river, 1.8*rScale);
+    drawLine(GRAND_CANAL, pal.river, 1.6*rScale);
+
+    // 5. 沪杭细虚线轨迹
+    drawLine(RAIL_HZ_SH, pal.rail, 1.1, [4,6]);
+
+    // 6. 地理标注
+    LABELS.forEach(function(lb){{
+      if(state.zoom<lb.min || state.zoom>lb.max)return;
+      var q=proj(lb.lat,lb.lng);
+      if(q.x<-60 || q.x>W+60 || q.y<-30 || q.y>H+30)return;
+      ctx.save();
+      ctx.font=(lb.italic?"italic ":"")+"400 "+lb.size+"px 'EB Garamond','Noto Serif SC',Georgia,serif";
+      ctx.fillStyle=lb.kind==="city"?pal.city:(lb.kind==="water"?pal.waterTxt:pal.sub);
+      ctx.textAlign="center"; ctx.textBaseline="middle";
+      ctx.fillText(lb.text,q.x,q.y);
+      ctx.restore();
+    }});
+
+    // 7. 边缘轻微暗角 + 指北针
+    var grad=ctx.createRadialGradient(W/2,H/2,Math.min(W,H)*0.32,W/2,H/2,Math.max(W,H)*0.78);
+    grad.addColorStop(0,"rgba(0,0,0,0)");
+    grad.addColorStop(1,pal.vignette);
+    ctx.fillStyle=grad;
+    ctx.fillRect(0,0,W,H);
+    drawCompass(pal.compass);
+
+    // 8. 定位 DOM 标记 & 城市聚合
+    var showCluster=state.zoom<9.6 && activeCity==="all";
+    if(hint)hint.textContent=showCluster?"点击城市圆点展开 · 滚轮缩放":"拖动浏览 · 点击照片圆点进入";
+
+    if(showCluster){{
+      pins.forEach(function(p){{p.style.display="none";}});
+      var clPos=separate(clusters, 110);
+      clPos.forEach(function(it){{
+        it.el.style.display="block";
+        it.el.style.left=it.x.toFixed(1)+"px";
+        it.el.style.top=it.y.toFixed(1)+"px";
+      }});
+    }} else {{
+      clusters.forEach(function(c){{c.style.display="none";}});
+      var vis=pins.filter(function(p){{return activeCity==="all" || p.dataset.city===activeCity;}});
+      pins.forEach(function(p){{ if(vis.indexOf(p)<0) p.style.display="none"; }});
+      var pPos=separate(vis, 84);
+      // 若标签因避让产生了位移，画一条极细古铜引线指向真实坐标
+      pPos.forEach(function(it){{
+        var dist=Math.hypot(it.x-it.ox, it.y-it.oy);
+        if(dist>8){{
+          ctx.save();
+          ctx.strokeStyle=pal.anchor;
+          ctx.lineWidth=1;
+          ctx.beginPath(); ctx.moveTo(it.ox,it.oy); ctx.lineTo(it.x,it.y); ctx.stroke();
+          ctx.fillStyle=pal.anchor;
+          ctx.beginPath(); ctx.arc(it.ox,it.oy,3,0,Math.PI*2); ctx.fill();
+          ctx.restore();
+        }}
+        it.el.style.display="block";
+        it.el.style.left=it.x.toFixed(1)+"px";
+        it.el.style.top=it.y.toFixed(1)+"px";
+      }});
+    }}
+
+    updateScale();
+  }}
+
+  function flyTo(dest){{
+    if(animId)cancelAnimationFrame(animId);
+    var s0={{lat:state.lat,lng:state.lng,zoom:state.zoom}};
+    var t0=performance.now(), dur=520;
+    function stepAnim(now){{
+      var k=Math.min(1,(now-t0)/dur);
+      var e=1-Math.pow(1-k,3);
+      state.lat=s0.lat+(dest.lat-s0.lat)*e;
+      state.lng=s0.lng+(dest.lng-s0.lng)*e;
+      state.zoom=s0.zoom+(dest.zoom-s0.zoom)*e;
+      render();
+      if(k<1) animId=requestAnimationFrame(stepAnim); else animId=0;
+    }}
+    animId=requestAnimationFrame(stepAnim);
+  }}
+
+  function setCity(city,instant){{
+    activeCity=city;
+    tabs.forEach(function(t){{t.classList.toggle("is-on",t.dataset.city===city);}});
+    var list=city==="all"?PTS:PTS.filter(function(p){{return p.city===city;}});
+    var v=fitView(list);
+    var shots=list.reduce(function(a,b){{return a+b.count;}},0);
+    if(h1)h1.textContent=city==="all"?("{n_city} 个城市"):city;
+    if(meta)meta.textContent=list.length+" 个地点 · "+shots+" 幅照片";
+    if(instant){{ state=v; render(); }} else flyTo(v);
+  }}
+
+  /* ---------- 交互：拖拽 / 滚轮 / 双击 / 触摸 / 按钮 ---------- */
+  var dragging=false, lx=0, ly=0;
+  canvas.addEventListener("pointerdown",function(e){{
+    if(animId){{cancelAnimationFrame(animId); animId=0;}}
+    dragging=true; lx=e.clientX; ly=e.clientY;
+    canvas.setPointerCapture(e.pointerId);
+    canvas.style.cursor="grabbing";
+  }});
+  canvas.addEventListener("pointermove",function(e){{
+    if(!dragging)return;
+    var dx=e.clientX-lx, dy=e.clientY-ly;
+    lx=e.clientX; ly=e.clientY;
+    var cx=mercX(state.lng,state.zoom)-dx;
+    var cy=mercY(state.lat,state.zoom)-dy;
+    var next=invMerc(cx,cy,state.zoom);
+    state.lat=Math.max(29.3,Math.min(32.1,next.lat));
+    state.lng=Math.max(119.2,Math.min(122.6,next.lng));
+    render();
+  }});
+  function endDrag(){{ dragging=false; canvas.style.cursor="grab"; }}
+  canvas.addEventListener("pointerup",endDrag);
+  canvas.addEventListener("pointercancel",endDrag);
+
+  canvas.addEventListener("wheel",function(e){{
+    e.preventDefault();
+    if(animId){{cancelAnimationFrame(animId); animId=0;}}
+    var rect=canvas.getBoundingClientRect();
+    var mx=e.clientX-rect.left, my=e.clientY-rect.top;
+    var before=invMerc(mercX(state.lng,state.zoom)+mx-W/2, mercY(state.lat,state.zoom)+my-H/2, state.zoom);
+    var nz=Math.max(7.0,Math.min(14.5,state.zoom - e.deltaY*0.0022));
+    state.zoom=nz;
+    var bx=mercX(before.lng,nz), by=mercY(before.lat,nz);
+    var c=invMerc(bx-(mx-W/2), by-(my-H/2), nz);
+    state.lat=Math.max(29.3,Math.min(32.1,c.lat));
+    state.lng=Math.max(119.2,Math.min(122.6,c.lng));
+    render();
+  }},{{passive:false}});
+
+  canvas.addEventListener("dblclick",function(){{
+    flyTo({{lat:state.lat,lng:state.lng,zoom:Math.min(14.5,state.zoom+1.2)}});
+  }});
+
+  tabs.forEach(function(t){{t.addEventListener("click",function(){{setCity(t.dataset.city);}});}});
+  clusters.forEach(function(cl){{cl.addEventListener("click",function(){{setCity(cl.dataset.city);}});}});
+  var zIn=document.getElementById("z-in"), zOut=document.getElementById("z-out"), zAll=document.getElementById("z-all");
+  if(zIn)zIn.addEventListener("click",function(){{flyTo({{lat:state.lat,lng:state.lng,zoom:Math.min(14.5,state.zoom+1)}});}});
+  if(zOut)zOut.addEventListener("click",function(){{flyTo({{lat:state.lat,lng:state.lng,zoom:Math.max(7.0,state.zoom-1)}});}});
+  if(zAll)zAll.addEventListener("click",function(){{setCity("all");}});
+
+  // 主题切换（纸本 / 暗房 / 自动）实时重绘底图
+  if(window.MutationObserver){{
+    new MutationObserver(render).observe(document.documentElement,{{attributes:true,attributeFilter:["data-theme","class"]}});
+  }}
+  if(window.matchMedia){{
+    var mq=window.matchMedia("(prefers-color-scheme: dark)");
+    if(mq.addEventListener) mq.addEventListener("change",render);
+  }}
+
+  window.addEventListener("resize",resize);
+  resize();
+  setCity("all",true);
+}})();
+</script>"""
+
+    body += f"""<main class="map-main">
+  {map_canvas_html}
+  <div id="pins">
+{cluster_html}
+{pin_html}
+  </div>
+  <div class="map-panel">
+    <p class="map-kicker">{head_kick}</p>
+    <h1 id="map-title">{esc(head_text)}</h1>
+    <p class="map-meta" id="map-meta">{len(pts)} 个地点 · {n_shot} 幅照片</p>
+    <div class="map-tabs">
+      {"".join(tabs_html)}
+    </div>
+  </div>
+  <div class="map-scale" aria-hidden="true">
+    <span id="scale-bar"></span>
+    <span id="scale-text">20 km</span>
+  </div>
+  <div class="map-zoom">
+    <button type="button" id="z-in" aria-label="放大">+</button>
+    <button type="button" id="z-out" aria-label="缩小">−</button>
+    <button type="button" id="z-all" class="z-all">全览</button>
+  </div>
+  <div class="map-hint" id="map-hint">点击城市圆点展开 · 滚轮缩放</div>
+</main>
+{engine_js}
+<script src="assets/app.js" defer></script>
 </body></html>
 """
     body = body.replace("<body>", '<body class="on-map">', 1)
@@ -946,7 +1514,13 @@ def main():
         "关闭", "目录", "设置", "界面", "阅览界面", "底色", "自动", "纸本", "暗房",
         "浅色", "深色", "图注", "显示", "隐藏", "足迹地图", "关于这本集子",
         "影像留存", "翻阅此卷", "器材", "联系", "这本集子", "最近一次",
-        "个地点", "个城市", "张照片", "看全部照片", "年", "月", "日", "摄影", "城市",
+        "个地点", "个城市", "张照片", "幅照片", "看全部照片", "年", "月", "日", "摄影", "城市",
+        "足迹", "全部", "全览", "处", "放大", "缩小", "点击城市圆点展开", "滚轮缩放",
+        "拖动浏览", "点击照片圆点进入", "老妈", "恋",
+        "西西弗书店", "滨江天街", "滨江宝龙", "海创园", "钱塘江", "黄浦江",
+        "西湖", "太湖", "杭州湾", "苏州河", "崇明岛", "东海", "嘉兴", "苏州",
+        "杭州", "上海", "滨江区", "余杭", "仓前", "西湖区", "徐汇", "衡复",
+        "浦东", "嘉定", "奉贤",
         "照片按地方整理，左侧可以按系列翻，也可以在地图上按地点找。每张下面那行是焦段、光圈、快门和 ISO。",
     ]
     for s in series:
