@@ -1,0 +1,12 @@
+# Ignore original high-resolution photos and local filename maps; keep metadata & stories backed up
+photos/*/*
+!photos/*/meta.json
+!photos/*/story.json
+
+# Local build cache & OS/Python clutter
+dist/img/**/_cache.json
+__pycache__/
+*.pyc
+.DS_Store
+Thumbs.db
+desktop.ini

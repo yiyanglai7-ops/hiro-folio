@@ -1,0 +1,29 @@
+{
+  "brand": "HIRO",
+  "brand_sub": "影像志",
+  "title": "光影留念",
+  "intro": "拍下认真相遇的人，与光线恰好落下来的时刻。每一卷，都是一份留给彼此的纪念。",
+  "email": "",
+  "instagram": "",
+  "default_theme": "light",
+  "map_key": "",
+  "about": {
+    "kicker": "关于",
+    "title": "拍下相遇的人，也留住那天的光。",
+    "title_en": "Portraits for keeps, and the light we met in.",
+    "body_zh": [
+      "镜头里多是认真相处过的朋友、家人，还有偶遇的街角与季节。相比摆好的姿态，我更想留下一个人放松下来、光线刚好落在身上的那一刻。",
+      "这本网站是一本持续增补的私人影像志。每一组按人与地方归成一卷，保留着当天的拍摄参数与零星记事；你也可以在地图上，循着足迹回到它们发生的地方。"
+    ],
+    "body_en": [
+      "Most frames here belong to family, friends, and quiet corners of the cities we walked through. More than posed perfection, I try to keep the moment someone relaxes and the light settles just right.",
+      "This site is an ongoing personal monograph. Pictures are gathered into numbered volumes by person or place, keeping their original shooting notes, with a map tracing where each afternoon happened."
+    ],
+    "gear": [
+      "Nikon Z5II",
+      "NIKKOR Z 24-120mm f/4 S"
+    ],
+    "instagram": "",
+    "email": ""
+  }
+}
