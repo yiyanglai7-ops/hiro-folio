@@ -40,11 +40,18 @@
     }, { once: true });
   });
 
-  /* ---------- 3. 可选机械快门 & 光圈棘轮音效（Web Audio，零外部文件） ---------- */
+  /* ---------- 3. 机械快门 & 光圈棘轮音效 + 跨页自动背景音乐（默认开启） ---------- */
   var HiroSound = (function () {
     var ctx = null;
-    var enabled = false;
-    try { enabled = localStorage.getItem('pf-sound') === 'on'; } catch (e) {}
+    var enabled = true;
+    var pendingOpeningClick = false;
+    var bgm = null;
+    var bgmRampId = 0;
+    var lastSavedAt = 0;
+    var bgmNeedsGesture = false;
+    try {
+      if (localStorage.getItem('hiro-sound') === 'off') enabled = false;
+    } catch (e) {}
 
     function ensure() {
       if (!enabled) return null;
@@ -84,11 +91,74 @@
       osc.connect(g); g.connect(c.destination);
       osc.start(start); osc.stop(start + dur + 0.01);
     }
-    return {
+
+    /* 背景音乐跨页续播（仅在 window.HIRO_BGM 存在时启用） */
+    function saveBgmTime() {
+      if (!bgm) return;
+      try { sessionStorage.setItem('hiro-bgm-time', String(bgm.currentTime || 0)); } catch (e) {}
+    }
+    function rampVolume(target, ms) {
+      if (!bgm) return;
+      if (bgmRampId) clearInterval(bgmRampId);
+      var startVol = bgm.volume;
+      var t0 = performance.now();
+      bgmRampId = setInterval(function () {
+        var k = Math.min(1, (performance.now() - t0) / ms);
+        bgm.volume = Math.max(0, Math.min(1, startVol + (target - startVol) * k));
+        if (k >= 1) { clearInterval(bgmRampId); bgmRampId = 0; }
+      }, 24);
+    }
+    function syncBgm() {
+      if (!bgm) return;
+      if (enabled) {
+        if (bgm.paused) {
+          bgm.volume = 0.08;
+          var p = bgm.play();
+          if (p && typeof p.then === 'function') {
+            p.then(function () {
+              bgmNeedsGesture = false;
+              rampVolume(0.42, 400);
+            }).catch(function (err) {
+              if (err && err.name === 'NotAllowedError') bgmNeedsGesture = true;
+            });
+          } else {
+            rampVolume(0.42, 400);
+          }
+        }
+      } else {
+        if (bgmRampId) { clearInterval(bgmRampId); bgmRampId = 0; }
+        bgm.pause();
+      }
+    }
+    if (window.HIRO_BGM) {
+      try {
+        bgm = new Audio(window.HIRO_BGM);
+        bgm.loop = true;
+        bgm.preload = 'auto';
+        bgm.volume = 0.42;
+        bgm.addEventListener('loadedmetadata', function () {
+          try {
+            var saved = parseFloat(sessionStorage.getItem('hiro-bgm-time') || '0');
+            if (saved > 0 && isFinite(bgm.duration) && saved < bgm.duration - 1) {
+              bgm.currentTime = saved;
+            }
+          } catch (e) {}
+        });
+        bgm.addEventListener('timeupdate', function () {
+          var now = Date.now();
+          if (now - lastSavedAt > 1000) { lastSavedAt = now; saveBgmTime(); }
+        });
+        window.addEventListener('pagehide', saveBgmTime);
+        syncBgm();
+      } catch (e) { bgm = null; }
+    }
+
+    var api = {
       isOn: function () { return enabled; },
       toggle: function () {
         enabled = !enabled;
-        try { localStorage.setItem('pf-sound', enabled ? 'on' : 'off'); } catch (e) {}
+        try { localStorage.setItem('hiro-sound', enabled ? 'on' : 'off'); } catch (e) {}
+        syncBgm();
         if (enabled) this.tick();
         return enabled;
       },
@@ -102,8 +172,62 @@
       tick: function () {
         var c = ensure(); if (!c) return;
         noiseBurst(c, c.currentTime, 0.014, 3400, 2.5, 0.05);
+      },
+      opening: function () {
+        var c = ensure(); if (!c) return function () {};
+        if (c.state === 'suspended') {
+          pendingOpeningClick = true;
+        }
+        var cancelled = false;
+        var timers = [];
+        var ticks = [0.04, 0.13, 0.23, 0.35, 0.50, 0.69, 0.92];
+        ticks.forEach(function (off) {
+          timers.push(setTimeout(function () {
+            if (cancelled || !enabled || !ctx || ctx.state !== 'running') return;
+            noiseBurst(ctx, ctx.currentTime, 0.014, 3200, 2.6, 0.055);
+          }, Math.round(off * 1000)));
+        });
+        timers.push(setTimeout(function () {
+          if (cancelled || !enabled || !ctx || ctx.state !== 'running') return;
+          api.shutter();
+        }, 1200));
+        return function cancel() {
+          cancelled = true;
+          timers.forEach(clearTimeout);
+        };
+      },
+      unlock: function () {
+        if (!enabled) return;
+        if (ctx && ctx.state === 'suspended') {
+          ctx.resume().then(function () {
+            if (pendingOpeningClick) {
+              pendingOpeningClick = false;
+              api.shutter();
+            }
+          }).catch(function () {});
+        } else if (pendingOpeningClick) {
+          pendingOpeningClick = false;
+          api.shutter();
+        }
+        if (bgm && (bgm.paused || bgmNeedsGesture)) syncBgm();
       }
     };
+    window.HiroBGM = { sync: syncBgm };
+
+    /* 首次用户交互解锁自动播放（音频上下文 + 背景音乐） */
+    function onFirstGesture() {
+      api.unlock();
+      if ((!bgm || !bgm.paused) && (!ctx || ctx.state === 'running')) {
+        ['pointerdown', 'touchstart', 'keydown', 'click'].forEach(function (t) {
+          doc.removeEventListener(t, onFirstGesture, true);
+        });
+      }
+    }
+    ['pointerdown', 'touchstart', 'keydown', 'click'].forEach(function (t) {
+      doc.addEventListener(t, onFirstGesture, { capture: true, passive: true });
+    });
+
+    return api;
   })();
   window.HiroSound = HiroSound;
 
@@ -119,6 +243,9 @@
   /* ---------- 4. 圆形涟漪主题切换 ---------- */
   var themeBtn = doc.querySelector('.theme-btn');
   if (themeBtn) {
+    var initDark = root.getAttribute('data-theme') === 'dark' ||
+      (root.classList.contains('theme-auto') && window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches);
+    themeBtn.setAttribute('aria-pressed', initDark ? 'true' : 'false');
     themeBtn.addEventListener('click', function () {
       HiroSound.tick();
       var curIsDark = root.getAttribute('data-theme') === 'dark' ||
@@ -127,7 +254,7 @@
       function apply() {
         root.classList.remove('theme-auto');
         root.setAttribute('data-theme', next);
-        try { localStorage.setItem('pf-theme', next); } catch (e) {}
+        try { localStorage.setItem('hiro-theme', next); } catch (e) {}
         var meta = doc.querySelector('meta[name="theme-color"]');
         if (meta) meta.content = next === 'dark' ? '#13110e' : '#f5efe4';
         themeBtn.setAttribute('aria-pressed', next === 'dark' ? 'true' : 'false');

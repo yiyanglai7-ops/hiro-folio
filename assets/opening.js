@@ -65,22 +65,32 @@
     var resolveDone;
     var done = new Promise(function (r) { resolveDone = r; });
     var timerSafety = 0;
+    var cancelOpeningSound = null;
 
-    function finish() {
+    function finish(byUser) {
       if (!plate.isConnected) return;
       clearTimeout(timerSafety);
+      if (cancelOpeningSound) { cancelOpeningSound(); cancelOpeningSound = null; }
+      if (byUser && window.HiroSound && window.HiroSound.shutter) window.HiroSound.shutter();
       plate.remove();
       root.classList.remove('opening-active');
-      window.removeEventListener('keydown', finish);
-      window.removeEventListener('pagehide', finish);
+      window.removeEventListener('keydown', skip);
+      window.removeEventListener('pagehide', onHide);
       active = false;
       resolveDone();
     }
+    function skip() { finish(true); }
+    function onHide() { finish(false); }
 
-    plate.addEventListener('click', finish);
-    window.addEventListener('keydown', finish);
-    window.addEventListener('pagehide', finish);
-    timerSafety = setTimeout(finish, 4200);
+    plate.addEventListener('click', skip);
+    window.addEventListener('keydown', skip);
+    window.addEventListener('pagehide', onHide);
+    timerSafety = setTimeout(function () { finish(false); }, 4200);
+    setTimeout(function () {
+      if (active && window.HiroSound && window.HiroSound.opening) {
+        cancelOpeningSound = window.HiroSound.opening();
+      }
+    }, 45);
 
     var sight = plate.querySelector('.opening-sight');
     sight.animate(

@@ -8,7 +8,7 @@ Hiro Folio — 复古画册与光学档案静态站生成器
 输出： dist/              纯静态站点（零外部请求，GitHub Pages / Cloudflare Pages 直接部署）
 """
 
-import base64, hashlib, io, json, math, os, re, shutil, sys
+import base64, hashlib, io, json, math, os, re, shutil, subprocess, sys
 from collections import Counter
 
 from PIL import Image, ImageDraw, ImageFont, ImageOps, ImageStat
@@ -32,12 +32,14 @@ CJK_FONT = os.path.join(ROOT, "tools", "NotoSerifSC-Regular.otf")
 
 THEME_BOOT = (
     "<script>document.documentElement.classList.add('js');"
-    "(function(){try{var t=localStorage.getItem('pf-theme');"
+    "(function(){try{var t=localStorage.getItem('hiro-theme');"
     "if(t==='auto'){document.documentElement.classList.add('theme-auto');}"
     "else if(t==='dark'||t==='light'){document.documentElement.setAttribute('data-theme',t);}"
     "if(localStorage.getItem('pf-cap')==='off')document.documentElement.classList.add('no-cap');"
     "}catch(e){}})();</script>"
 )
+
+BGM_REL = ""
 
 DEFAULTS = {
     "brand": "HIRO",
@@ -46,7 +48,7 @@ DEFAULTS = {
     "intro": "拍下认真相遇的人，与光线恰好落下来的时刻。每一卷，都是一份留给彼此的纪念。",
     "email": "",
     "instagram": "",
-    "default_theme": "light",
+    "default_theme": "dark",
     "map_key": "",
 }
 
@@ -647,7 +649,7 @@ def viewer_dialog():
 ARROW_SVG = '<svg class="arrow" aria-hidden="true" viewBox="0 0 32 32"><path d="M2 16h27M18 5l11 11-11 11"/></svg>'
 
 
-def header_block(site, series, cur_slug, base, cur_page=None):
+def header_block(site, series, cur_slug, base, cur_page=None, theme="dark"):
     def nav_a(href, label, active):
         return f'<a href="{href}"' + (' aria-current="page"' if active else '') + f'>{label}</a>'
 
@@ -676,12 +678,12 @@ def header_block(site, series, cur_slug, base, cur_page=None):
       {vols}
     </div>
     <span class="tool-sep" aria-hidden="true"></span>
-    <button class="sound-btn" type="button" aria-label="开关机械快门音效" aria-pressed="false" title="快门音效">
+    <button class="sound-btn" type="button" aria-label="开关背景音乐与快门音效" aria-pressed="true" title="背景音乐与快门音效">
       <svg viewBox="0 0 24 24"><path d="M11 5L6 9H2v6h4l5 4V5z"/>
       <path class="s-waves" d="M15.5 8.5a5 5 0 0 1 0 7M19 5a10 10 0 0 1 0 14"/>
       <path class="s-mute" d="M16 9l5 6M21 9l-5 6"/></svg>
     </button>
-    <button class="theme-btn" type="button" aria-label="切换纸本 / 暗房主题" aria-pressed="false" title="纸本 / 暗房"><i></i></button>
+    <button class="theme-btn" type="button" aria-label="切换纸本 / 暗房主题" aria-pressed="{'true' if theme == 'dark' else 'false'}" title="纸本 / 暗房"><i></i></button>
   </div>
 </header>"""
 
@@ -707,6 +709,7 @@ def head_common(site, series, cur_slug, base, theme, title, desc, extra="", cur_
     fg_enc = "%23ece4d5" if theme == "dark" else "%231b1713"
     bg_enc = "%2313110e" if theme == "dark" else "%23f5efe4"
     opening_tag = f'<script src="{base}assets/opening.js" defer></script>\n' if cur_page == "index" else ""
+    bgm_tag = f'<script>window.HIRO_BGM="{base}{BGM_REL}";</script>\n' if BGM_REL else ""
     cls_attr = f' class="{body_cls}"' if body_cls else ""
     return f"""<!doctype html>
 <html lang="zh-CN" data-theme="{theme}">
@@ -729,9 +732,9 @@ def head_common(site, series, cur_slug, base, theme, title, desc, extra="", cur_
 <style>@font-face{{font-family:"Noto Serif SC";font-style:normal;font-weight:400;font-display:swap;src:url({base}assets/fonts/__CJK_FONT__) format("woff2")}}</style>
 <link rel="stylesheet" href="{base}assets/style.css">
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' fill='{bg_enc}'/><circle cx='16' cy='16' r='7' fill='none' stroke='{fg_enc}' stroke-width='1.5'/></svg>">
-{opening_tag}{extra}</head>
+{opening_tag}{bgm_tag}{extra}</head>
 <body{cls_attr}>
-{header_block(site, series, cur_slug, base, cur_page)}
+{header_block(site, series, cur_slug, base, cur_page, theme)}
 """
 
 
@@ -837,7 +840,7 @@ def page_index(site, series, pts):
     </div>
   </a>""")
 
-    theme = site.get("default_theme") if site.get("default_theme") in ("dark", "light") else "light"
+    theme = site.get("default_theme") if site.get("default_theme") in ("dark", "light") else "dark"
     body = head_common(site, series, None, base, theme, f'{site["brand"]} — {site["title"]}',
                        site["intro"], "", cur_page="index", body_cls="on-home")
     body += f"""<main>
@@ -1402,7 +1405,7 @@ def page_map(site, series, pts):
 }})();
 </script>"""
 
-    body = head_common(site, series, None, base, "light", f'足迹与光学档案 — {site["brand"]}',
+    body = head_common(site, series, None, base, site.get("default_theme", "dark"), f'足迹与光学档案 — {site["brand"]}',
                        f'{n_city} 个城市 · {len(pts)} 个地点 · {n_shot} 幅照片', "", cur_page="map", body_cls="on-map")
     body += f"""<main>
   <section class="fp-spread" aria-label="足迹地图">
@@ -1476,7 +1479,7 @@ def page_about(site, series, pts):
         f'<li><span class="lens-star" aria-hidden="true">✳</span><span>{esc(g)}</span></li>'
         for g in (a.get("gear") or [])[1:]
     )
-    body = head_common(site, series, None, base, site.get("default_theme", "light"),
+    body = head_common(site, series, None, base, site.get("default_theme", "dark"),
                        f'档案与器材 — {site["brand"]}', a.get("title", ""), "", cur_page="about", body_cls="on-about")
     body += f"""<main>
   <section class="gear-stage" aria-label="Nikon Z5II 相机蓝图">
@@ -1549,7 +1552,39 @@ def make_og(site, series, out_path, w=1200, h=630):
     im.save(out_path, "JPEG", quality=88, optimize=True, progressive=True)
 
 
+def prepare_bgm():
+    """自动读取 assets/audio/ 里的音频，或用 ffmpeg 从放入的 .mp4/.mov/.mkv 提取 bgm.mp3"""
+    src_dir = os.path.join(ASSETS, "audio")
+    os.makedirs(src_dir, exist_ok=True)
+    audio_exts = (".mp3", ".m4a", ".ogg", ".wav")
+    video_exts = (".mp4", ".mov", ".mkv")
+    files = sorted(f for f in os.listdir(src_dir) if os.path.isfile(os.path.join(src_dir, f)) and not f.startswith("."))
+    audios = [f for f in files if os.path.splitext(f)[1].lower() in audio_exts]
+    chosen = "bgm.mp3" if "bgm.mp3" in audios else (audios[0] if audios else "")
+    if not chosen:
+        videos = [f for f in files if os.path.splitext(f)[1].lower() in video_exts]
+        if videos:
+            vid = os.path.join(src_dir, videos[0])
+            out_mp3 = os.path.join(src_dir, "bgm.mp3")
+            ff = shutil.which("ffmpeg")
+            if ff:
+                try:
+                    subprocess.run([ff, "-y", "-i", vid, "-vn", "-acodec", "libmp3lame", "-q:a", "4", out_mp3],
+                                   check=True, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+                    chosen = "bgm.mp3"
+                    print(f"  · 已从 {videos[0]} 自动提取背景音乐 bgm.mp3")
+                except Exception as e:
+                    print(f"  ! ffmpeg 提取背景音乐失败: {e}")
+    if not chosen:
+        return ""
+    dst_dir = os.path.join(DIST, "assets", "audio")
+    os.makedirs(dst_dir, exist_ok=True)
+    shutil.copy(os.path.join(src_dir, chosen), os.path.join(dst_dir, chosen))
+    return f"assets/audio/{chosen}"
+
+
 def main():
+    global BGM_REL
     if "--clean" in sys.argv and os.path.isdir(DIST):
         shutil.rmtree(DIST)
     site, series = collect()
@@ -1566,6 +1601,9 @@ def main():
     if os.path.isdir(os.path.join(ASSETS, "fonts")):
         for f in os.listdir(os.path.join(ASSETS, "fonts")):
             shutil.copy(os.path.join(ASSETS, "fonts", f), os.path.join(DIST, "assets", "fonts", f))
+    BGM_REL = prepare_bgm()
+    if BGM_REL:
+        print(f"  · 背景音乐：{BGM_REL}")
 
     pts = collect_places(site, series)
     pages = [("index.html", page_index(site, series, pts))]

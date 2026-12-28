@@ -317,6 +317,10 @@ html.mouse .head-nav a:hover::after{transform:scaleX(1); transform-origin:left}
 .sound-btn .s-mute{opacity:.9; transition:opacity .25s}
 .sound-btn[aria-pressed="true"] .s-waves{opacity:1}
 .sound-btn[aria-pressed="true"] .s-mute{opacity:0}
+@media(prefers-reduced-motion:no-preference){
+  .sound-btn[aria-pressed="true"] .s-waves{animation:sound-breathe 2.4s ease-in-out infinite}
+  @keyframes sound-breathe{0%,100%{opacity:1}50%{opacity:.52}}
+}
 
 .theme-btn i{
   width:17px; height:17px; border:1.4px solid currentColor; border-radius:50%;
