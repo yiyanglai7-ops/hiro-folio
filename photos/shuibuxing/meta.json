@@ -1,11 +1,16 @@
 {
   "title": "睡不醒的恋胖子",
+  "en": "Bookshop Reverie",
   "city": "杭州",
+  "city_en": "Hangzhou",
+  "category": "portrait",
   "date": "2026-12-16",
   "theme": "light",
   "camera": "Nikon Z5II",
   "lens": "NIKKOR Z 24-120mm f/4 S",
-  "lede": "",
+  "lede": "红绿格纹围巾与摊开的书页，穿过书架缝隙看见的午后。",
+  "pair": [7, 1],
+  "picks": [1, 7, 5, 18],
   "exif": {
     "01.jpg": "45mm · f/4 · 1/320 · ISO 8000",
     "02.jpg": "51mm · f/4 · 1/320 · ISO 9000",
@@ -62,6 +67,7 @@
   "places": [
     {
       "name": "西西弗书店 · 滨江宝龙",
+      "en": "Sisyphe · Powerlong",
       "lat": 30.18674,
       "lng": 120.16880,
       "photos": "1-51",

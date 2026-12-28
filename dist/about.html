@@ -2,88 +2,164 @@
 <html lang="zh-CN" data-theme="light">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <script>document.documentElement.classList.add('js');(function(){try{var t=localStorage.getItem('pf-theme');if(t==='auto'){document.documentElement.classList.add('theme-auto');}else if(t==='dark'||t==='light'){document.documentElement.setAttribute('data-theme',t);}if(localStorage.getItem('pf-cap')==='off')document.documentElement.classList.add('no-cap');}catch(e){}})();</script>
-<title>关于 — HIRO</title>
+<title>档案与器材 — HIRO</title>
 <meta name="description" content="拍下相遇的人，也留住那天的光。">
-<meta property="og:title" content="关于 — HIRO">
+<meta property="og:title" content="档案与器材 — HIRO">
 <meta property="og:type" content="website">
 <meta property="og:image" content="og.jpg">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
 <meta name="twitter:card" content="summary_large_image">
-<meta name="theme-color" content="#f2ece1">
+<meta name="theme-color" content="#f5efe4">
 <link rel="preload" href="assets/fonts/ebgaramond-400-normal.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="preload" href="assets/fonts/cjk-f79a8c8b.woff2" as="font" type="font/woff2" crossorigin><style>@font-face{font-family:"Noto Serif SC";font-style:normal;font-weight:400;font-display:swap;src:url(assets/fonts/cjk-f79a8c8b.woff2) format("woff2")}</style>
+<link rel="preload" href="assets/fonts/mrssaintdelafield.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="assets/fonts/cjk-8d8767d2.woff2" as="font" type="font/woff2" crossorigin>
+<style>@font-face{font-family:"Noto Serif SC";font-style:normal;font-weight:400;font-display:swap;src:url(assets/fonts/cjk-8d8767d2.woff2) format("woff2")}</style>
 <link rel="stylesheet" href="assets/style.css">
-<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' fill='%23f2ece1'/><circle cx='16' cy='16' r='7' fill='none' stroke='%231f1b16' stroke-width='1.5'/></svg>">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' fill='%23f5efe4'/><circle cx='16' cy='16' r='7' fill='none' stroke='%231b1713' stroke-width='1.5'/></svg>">
 </head>
-<body>
-<header class="rail">
-  <a class="brand" href="index.html">
-    <span class="name">HIRO</span>
-    <span class="brand-rule" aria-hidden="true"></span>
-    <span class="sub">影像志</span>
-  </a>
-  <nav class="rail-links">
-    <a href="index.html">影集</a>
-    <a href="map.html">地图</a>
-    <a href="about.html" aria-current="page">关于</a>
+<body class="on-about">
+<header class="site-head">
+  <nav class="head-nav" aria-label="主导航">
+    <a href="index.html">主页</a>
+    <a href="index.html#volumes">影集</a>
+    <a href="map.html">足迹</a>
+    <a href="about.html" aria-current="page">档案</a>
   </nav>
-  <button class="nav-toggle" type="button" aria-expanded="false" aria-label="目录">卷目</button>
-  <div class="rail-head">卷目 · SERIES</div>
-  <nav class="rail-list"><ol>
-<li><a href="series/mama.html"><span class="s-name">老妈</span><span class="s-cnt">25</span></a></li>
-<li><a href="series/shuibuxing.html"><span class="s-name">睡不醒的恋胖子</span><span class="s-cnt">51</span></a></li>
-<li><a href="series/haichuang.html"><span class="s-name">简青旭</span><span class="s-cnt">34</span></a></li>
-<li><a href="series/shanghai.html"><span class="s-name">上海</span><span class="s-cnt">53</span></a></li>
-  </ol></nav>
-  <div class="rail-set">
-    <button class="set-toggle" type="button" aria-expanded="false"><span>设置</span></button>
-    <div class="set-panel" hidden>
-      <p class="set-title">阅览界面</p>
-      <div class="set-group">
-        <span class="set-k">底色</span>
-        <div class="set-opts" data-set="theme">
-          <button type="button" data-v="auto">自动</button>
-          <button type="button" data-v="light">纸本</button>
-          <button type="button" data-v="dark">暗房</button>
-        </div>
-      </div>
-      <div class="set-group">
-        <span class="set-k">图注</span>
-        <div class="set-opts" data-set="cap">
-          <button type="button" data-v="on">显示</button>
-          <button type="button" data-v="off">隐藏</button>
-        </div>
+  <a class="brand" href="index.html" aria-label="HIRO，返回主页">
+    <svg class="brand-svg" viewBox="0 0 132 36" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="square" stroke-linejoin="miter" aria-hidden="true"><path d="M12 5v26M12 18h19M31 5v26"/><path d="M47 5v26"/><path d="M63 31V5h11c6.5 0 10.5 3.6 10.5 8.2S80.5 21 74 21H63m9.5 0L85 31"/><circle cx="111" cy="18" r="12.5"/><circle cx="111" cy="18" r="2.2" fill="currentColor" stroke="none"/></svg>
+    <span class="brand-sub">影像志</span>
+  </a>
+  <div class="head-tools">
+    <button class="vol-btn" type="button" aria-expanded="false">卷目 <i>▾</i></button>
+    <div class="vol-pop" hidden>
+      <div class="vol-pop-k">VOLUMES · 4 卷</div>
+      <a href="series/mama.html"><span class="vp-zh">老妈</span><span class="vp-en" lang="en">Dearest Mom</span><span class="vp-cnt">25</span></a><a href="series/shuibuxing.html"><span class="vp-zh">睡不醒的恋胖子</span><span class="vp-en" lang="en">Bookshop Reverie</span><span class="vp-cnt">51</span></a><a href="series/haichuang.html"><span class="vp-zh">简青旭</span><span class="vp-en" lang="en">Golden Ginkgo</span><span class="vp-cnt">34</span></a><a href="series/shanghai.html"><span class="vp-zh">上海</span><span class="vp-en" lang="en">Autumn in Shanghai</span><span class="vp-cnt">53</span></a>
+    </div>
+    <span class="tool-sep" aria-hidden="true"></span>
+    <button class="sound-btn" type="button" aria-label="开关机械快门音效" aria-pressed="false" title="快门音效">
+      <svg viewBox="0 0 24 24"><path d="M11 5L6 9H2v6h4l5 4V5z"/>
+      <path class="s-waves" d="M15.5 8.5a5 5 0 0 1 0 7M19 5a10 10 0 0 1 0 14"/>
+      <path class="s-mute" d="M16 9l5 6M21 9l-5 6"/></svg>
+    </button>
+    <button class="theme-btn" type="button" aria-label="切换纸本 / 暗房主题" aria-pressed="false" title="纸本 / 暗房"><i></i></button>
+  </div>
+</header>
+<main>
+  <section class="gear-stage" aria-label="Nikon Z5II 相机蓝图">
+    <div class="gear-info">
+      <p class="gear-make">NIKON</p>
+      <h1>Z5II</h1>
+      <div class="gear-format">全画幅 <i></i> EXPEED 7</div>
+      <div class="gear-lenses">
+        <p>常驻镜头 · PRIMARY LENS</p>
+        <ul><li><span class="lens-star" aria-hidden="true">✳</span><span>NIKKOR Z 24-120mm f/4 S</span></li></ul>
       </div>
     </div>
+    <button type="button" class="gear-camera" aria-label="点击相机随机欣赏一幅作品">
+      <svg class="body-art" aria-hidden="true" viewBox="0 0 1000 650" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round">
+  <g opacity=".3" stroke-dasharray="6 4 1 4">
+    <path class="trace" pathLength="1" stroke-width="1.1" style="--start:0ms;--travel:650ms" d="M24 352H976M532 16V636"/>
+    <circle class="trace" pathLength="1" stroke-width="1.0" style="--start:120ms;--travel:850ms" cx="532" cy="352" r="236"/>
+    <path class="trace" pathLength="1" stroke-width="0.9" style="--start:180ms;--travel:680ms" d="M48 128H952M48 552H952"/>
+  </g>
+  <!-- 机身外廓与 Z 系列标志性军舰部 -->
+  <path class="trace" pathLength="1" stroke-width="3.2" style="--start:240ms;--travel:1250ms"
+        d="M114 316V228Q114 188 150 176L298 164H378L422 76Q430 56 456 56H608Q634 56 644 76L686 164L848 176Q886 184 886 226V512Q886 552 848 552H616M448 552H154Q114 552 114 510V316"/>
+  <path class="trace" pathLength="1" stroke-width="1.8" style="--start:560ms;--travel:880ms"
+        d="M392 164L434 78Q442 66 462 66H602Q622 66 630 78L672 164"/>
+  <path class="trace" pathLength="1" stroke-width="2.1" style="--start:680ms;--travel:680ms"
+        d="M446 56V38H618V56M458 45H606"/>
+  <!-- 拨盘与手柄 -->
+  <g transform="translate(0 0)">
+    <path class="trace" pathLength="1" stroke-width="2.2" style="--start:720ms;--travel:500ms" d="M196 138V114Q196 108 202 108H292Q298 108 298 114V138"/>
+    <g stroke-width="1.2" opacity=".7"><path d="M202 118v15"/><path d="M207 118v15"/><path d="M212 118v15"/><path d="M217 118v15"/><path d="M222 118v15"/><path d="M227 118v15"/><path d="M232 118v15"/><path d="M237 118v15"/><path d="M242 118v15"/><path d="M247 118v15"/><path d="M252 118v15"/><path d="M257 118v15"/><path d="M262 118v15"/><path d="M267 118v15"/><path d="M272 118v15"/><path d="M277 118v15"/><path d="M282 118v15"/><path d="M287 118v15"/></g>
+  </g>
+  <path class="trace" pathLength="1" stroke-width="2.2" style="--start:760ms;--travel:460ms" d="M708 152V122Q708 116 714 116H816Q822 116 822 122V156"/>
+  <path class="trace" pathLength="1" stroke-width="2.8" style="--start:480ms;--travel:900ms"
+        d="M114 252Q136 172 224 188Q302 204 282 292Q262 362 284 526L296 552"/>
+  <path class="trace" pathLength="1" stroke-width="1.6" style="--start:860ms;--travel:720ms"
+        d="M132 522V264Q148 190 222 202Q282 214 268 290Q248 362 270 522"/>
+  <circle class="trace" pathLength="1" stroke-width="2.2" style="--start:1020ms;--travel:420ms" cx="332" cy="212" r="13"/>
+  <circle class="trace" pathLength="1" stroke-width="1.3" style="--start:1100ms;--travel:380ms" cx="332" cy="212" r="7.5"/>
+  <!-- NIKON & Z5II 字样 -->
+  <g transform="translate(480 88) skewX(-11)" stroke-width="2.4">
+    <path class="trace" pathLength="1" style="--start:1180ms;--travel:450ms" d="M0 30V0L21 30V0"/>
+    <path class="trace" pathLength="1" style="--start:1260ms;--travel:320ms" d="M31 2V3M31 11V30"/>
+    <path class="trace" pathLength="1" style="--start:1320ms;--travel:450ms" d="M41 0V30M58 10L41 23M49 17L59 30"/>
+    <path class="trace" pathLength="1" style="--start:1380ms;--travel:420ms" d="M74 10C61 10 61 30 74 30S87 10 74 10"/>
+    <path class="trace" pathLength="1" style="--start:1440ms;--travel:440ms" d="M92 10V30M92 18C92 8 110 8 110 18V30"/>
+  </g>
+  <g transform="translate(760 226) skewX(-10)" stroke-width="2.1">
+    <path class="trace" pathLength="1" style="--start:1480ms;--travel:580ms"
+          d="M0 0H18L0 23H18 M42 0H28L27 11C42 2 48 27 26 21 M56 0V23 M70 0V23"/>
+  </g>
+  <!-- Z 卡口与镜头 -->
+  <g transform="translate(532 352)">
+    <circle class="trace" pathLength="1" stroke-width="3.2" style="--start:580ms;--travel:1050ms" cx="0" cy="0" r="212"/>
+    <circle class="trace" pathLength="1" stroke-width="1.5" style="--start:740ms;--travel:900ms" cx="0" cy="0" r="194"/>
+    <g stroke-width="1.2" opacity=".72"><path d="M194.0 0.0L204.0 0.0"/><path d="M193.7 10.2L199.7 10.5"/><path d="M192.9 20.3L198.9 20.9"/><path d="M191.6 30.3L197.5 31.3"/><path d="M189.8 40.3L195.6 41.6"/><path d="M187.4 50.2L197.0 52.8"/><path d="M184.5 59.9L190.2 61.8"/><path d="M181.1 69.5L186.7 71.7"/><path d="M177.2 78.9L182.7 81.3"/><path d="M172.9 88.1L178.2 90.8"/><path d="M168.0 97.0L176.7 102.0"/><path d="M162.7 105.7L167.7 108.9"/><path d="M156.9 114.0L161.8 117.6"/><path d="M150.8 122.1L155.4 125.9"/><path d="M144.2 129.8L148.6 133.8"/><path d="M137.2 137.2L144.2 144.2"/><path d="M129.8 144.2L133.8 148.6"/><path d="M122.1 150.8L125.9 155.4"/><path d="M114.0 156.9L117.6 161.8"/><path d="M105.7 162.7L108.9 167.7"/><path d="M97.0 168.0L102.0 176.7"/><path d="M88.1 172.9L90.8 178.2"/><path d="M78.9 177.2L81.3 182.7"/><path d="M69.5 181.1L71.7 186.7"/><path d="M59.9 184.5L61.8 190.2"/><path d="M50.2 187.4L52.8 197.0"/><path d="M40.3 189.8L41.6 195.6"/><path d="M30.3 191.6L31.3 197.5"/><path d="M20.3 192.9L20.9 198.9"/><path d="M10.2 193.7L10.5 199.7"/><path d="M0.0 194.0L0.0 204.0"/><path d="M-10.2 193.7L-10.5 199.7"/><path d="M-20.3 192.9L-20.9 198.9"/><path d="M-30.3 191.6L-31.3 197.5"/><path d="M-40.3 189.8L-41.6 195.6"/><path d="M-50.2 187.4L-52.8 197.0"/><path d="M-59.9 184.5L-61.8 190.2"/><path d="M-69.5 181.1L-71.7 186.7"/><path d="M-78.9 177.2L-81.3 182.7"/><path d="M-88.1 172.9L-90.8 178.2"/><path d="M-97.0 168.0L-102.0 176.7"/><path d="M-105.7 162.7L-108.9 167.7"/><path d="M-114.0 156.9L-117.6 161.8"/><path d="M-122.1 150.8L-125.9 155.4"/><path d="M-129.8 144.2L-133.8 148.6"/><path d="M-137.2 137.2L-144.2 144.2"/><path d="M-144.2 129.8L-148.6 133.8"/><path d="M-150.8 122.1L-155.4 125.9"/><path d="M-156.9 114.0L-161.8 117.6"/><path d="M-162.7 105.7L-167.7 108.9"/><path d="M-168.0 97.0L-176.7 102.0"/><path d="M-172.9 88.1L-178.2 90.8"/><path d="M-177.2 78.9L-182.7 81.3"/><path d="M-181.1 69.5L-186.7 71.7"/><path d="M-184.5 59.9L-190.2 61.8"/><path d="M-187.4 50.2L-197.0 52.8"/><path d="M-189.8 40.3L-195.6 41.6"/><path d="M-191.6 30.3L-197.5 31.3"/><path d="M-192.9 20.3L-198.9 20.9"/><path d="M-193.7 10.2L-199.7 10.5"/><path d="M-194.0 0.0L-204.0 0.0"/><path d="M-193.7 -10.2L-199.7 -10.5"/><path d="M-192.9 -20.3L-198.9 -20.9"/><path d="M-191.6 -30.3L-197.5 -31.3"/><path d="M-189.8 -40.3L-195.6 -41.6"/><path d="M-187.4 -50.2L-197.0 -52.8"/><path d="M-184.5 -59.9L-190.2 -61.8"/><path d="M-181.1 -69.5L-186.7 -71.7"/><path d="M-177.2 -78.9L-182.7 -81.3"/><path d="M-172.9 -88.1L-178.2 -90.8"/><path d="M-168.0 -97.0L-176.7 -102.0"/><path d="M-162.7 -105.7L-167.7 -108.9"/><path d="M-156.9 -114.0L-161.8 -117.6"/><path d="M-150.8 -122.1L-155.4 -125.9"/><path d="M-144.2 -129.8L-148.6 -133.8"/><path d="M-137.2 -137.2L-144.2 -144.2"/><path d="M-129.8 -144.2L-133.8 -148.6"/><path d="M-122.1 -150.8L-125.9 -155.4"/><path d="M-114.0 -156.9L-117.6 -161.8"/><path d="M-105.7 -162.7L-108.9 -167.7"/><path d="M-97.0 -168.0L-102.0 -176.7"/><path d="M-88.1 -172.9L-90.8 -178.2"/><path d="M-78.9 -177.2L-81.3 -182.7"/><path d="M-69.5 -181.1L-71.7 -186.7"/><path d="M-59.9 -184.5L-61.8 -190.2"/><path d="M-50.2 -187.4L-52.8 -197.0"/><path d="M-40.3 -189.8L-41.6 -195.6"/><path d="M-30.3 -191.6L-31.3 -197.5"/><path d="M-20.3 -192.9L-20.9 -198.9"/><path d="M-10.2 -193.7L-10.5 -199.7"/><path d="M-0.0 -194.0L-0.0 -204.0"/><path d="M10.2 -193.7L10.5 -199.7"/><path d="M20.3 -192.9L20.9 -198.9"/><path d="M30.3 -191.6L31.3 -197.5"/><path d="M40.3 -189.8L41.6 -195.6"/><path d="M50.2 -187.4L52.8 -197.0"/><path d="M59.9 -184.5L61.8 -190.2"/><path d="M69.5 -181.1L71.7 -186.7"/><path d="M78.9 -177.2L81.3 -182.7"/><path d="M88.1 -172.9L90.8 -178.2"/><path d="M97.0 -168.0L102.0 -176.7"/><path d="M105.7 -162.7L108.9 -167.7"/><path d="M114.0 -156.9L117.6 -161.8"/><path d="M122.1 -150.8L125.9 -155.4"/><path d="M129.8 -144.2L133.8 -148.6"/><path d="M137.2 -137.2L144.2 -144.2"/><path d="M144.2 -129.8L148.6 -133.8"/><path d="M150.8 -122.1L155.4 -125.9"/><path d="M156.9 -114.0L161.8 -117.6"/><path d="M162.7 -105.7L167.7 -108.9"/><path d="M168.0 -97.0L176.7 -102.0"/><path d="M172.9 -88.1L178.2 -90.8"/><path d="M177.2 -78.9L182.7 -81.3"/><path d="M181.1 -69.5L186.7 -71.7"/><path d="M184.5 -59.9L190.2 -61.8"/><path d="M187.4 -50.2L197.0 -52.8"/><path d="M189.8 -40.3L195.6 -41.6"/><path d="M191.6 -30.3L197.5 -31.3"/><path d="M192.9 -20.3L198.9 -20.9"/><path d="M193.7 -10.2L199.7 -10.5"/></g>
+    <circle class="trace" pathLength="1" stroke-width="2.2" style="--start:920ms;--travel:820ms" cx="0" cy="0" r="168"/>
+    <circle class="trace" pathLength="1" stroke-width="1.6" style="--start:1080ms;--travel:720ms" cx="0" cy="0" r="142"/>
+    <g class="lens-window"><g transform="rotate(0)"><path class="trace" pathLength="1" stroke-width="1.6" style="--start:1550ms;--travel:520ms" d="M-132 -35Q-86 -64 -26 -64H26"/></g><g transform="rotate(45)"><path class="trace" pathLength="1" stroke-width="1.6" style="--start:1595ms;--travel:520ms" d="M-132 -35Q-86 -64 -26 -64H26"/></g><g transform="rotate(90)"><path class="trace" pathLength="1" stroke-width="1.6" style="--start:1640ms;--travel:520ms" d="M-132 -35Q-86 -64 -26 -64H26"/></g><g transform="rotate(135)"><path class="trace" pathLength="1" stroke-width="1.6" style="--start:1685ms;--travel:520ms" d="M-132 -35Q-86 -64 -26 -64H26"/></g><g transform="rotate(180)"><path class="trace" pathLength="1" stroke-width="1.6" style="--start:1730ms;--travel:520ms" d="M-132 -35Q-86 -64 -26 -64H26"/></g><g transform="rotate(225)"><path class="trace" pathLength="1" stroke-width="1.6" style="--start:1775ms;--travel:520ms" d="M-132 -35Q-86 -64 -26 -64H26"/></g><g transform="rotate(270)"><path class="trace" pathLength="1" stroke-width="1.6" style="--start:1820ms;--travel:520ms" d="M-132 -35Q-86 -64 -26 -64H26"/></g><g transform="rotate(315)"><path class="trace" pathLength="1" stroke-width="1.6" style="--start:1865ms;--travel:520ms" d="M-132 -35Q-86 -64 -26 -64H26"/></g></g>
+  </g>
+  <!-- 背带环 -->
+  <path class="trace" pathLength="1" stroke-width="2.2" style="--start:1040ms;--travel:400ms" d="M114 236H98A13 13 0 0 0 98 262H114"/>
+  <path class="trace" pathLength="1" stroke-width="2.2" style="--start:1060ms;--travel:400ms" d="M886 232H902A13 13 0 0 1 902 258H886"/>
+</svg>
+      <span class="gear-cam-hint">点击蓝图 · 随机翻看一幅作品</span>
+    </button>
+    <div class="gear-date">
+      <span>档案总览 · ARCHIVE</span>
+      <p>4 卷 · 163 幅</p>
+      <div class="gear-stat-note">
+        足迹：2 个城市 · 7 处<br>
+        最近更新：2026.12.26
+      </div>
+    </div>
+  </section>
+
+  <section class="about-spread">
+    <div class="about-left">
+      <p class="kicker">ABOUT · 关于这本集子</p>
+      <h2>拍下相遇的人，也留住那天的光。</h2>
+      <p class="about-en-title" lang="en">Portraits for keeps, and the light we met in.</p>
+    </div>
+    <div>
+      <p class="about-p">镜头里多是认真相处过的朋友、家人，还有偶遇的街角与季节。相比摆好的姿态，我更想留下一个人放松下来、光线刚好落在身上的那一刻。</p>
+<p class="about-p en">Most frames here belong to family, friends, and quiet corners of the cities we walked through. More than posed perfection, I try to keep the moment someone relaxes and the light settles just right.</p>
+<p class="about-p">这本网站是一本持续增补的私人影像志。每一组按人与地方归成一卷，保留着当天的拍摄参数与零星记事；你也可以在地图上，循着足迹回到它们发生的地方。</p>
+<p class="about-p en">This site is an ongoing personal monograph. Pictures are gathered into numbered volumes by person or place, keeping their original shooting notes, with a map tracing where each afternoon happened.</p>
+
+      <p class="about-note">这本静态画册使用纯 HTML / CSS / 原生 JavaScript 生成，不依赖第三方框架或数据库。每一张作品均保留原始焦段、光圈、快门与感光度记录，并可点击放大进入影院级暗房灯箱。</p>
+    </div>
+  </section>
+</main>
+<footer class="colophon">
+  <div class="colophon-l">
+    <span class="colophon-brand">HIRO · 影像志</span>
+    <span class="colophon-gear">Nikon Z5II · NIKKOR Z 24-120mm f/4 S</span>
   </div>
-  <div class="rail-foot">共 4 卷 · 163 幅</div>
-</header>
-<main class="main"><div class="wrap">
-  <div class="head about-head">
-    <p class="kicker">关于</p>
-    <h1>拍下相遇的人，也留住那天的光。</h1>
-    <p class="about-en-title">Portraits for keeps, and the light we met in.</p>
+  <div class="colophon-r">
+    <a href="map.html">足迹与光学档案</a>
+    <a href="about.html">器材与关于</a>
+    <a href="index.html?intro=1">重播开场</a>
   </div>
-  <div class="about-body">
-    <p class="about-p">镜头里多是认真相处过的朋友、家人，还有偶遇的街角与季节。相比摆好的姿态，我更想留下一个人放松下来、光线刚好落在身上的那一刻。</p>
-    <p class="about-p en">Most frames here belong to family, friends, and quiet corners of the cities we walked through. More than posed perfection, I try to keep the moment someone relaxes and the light settles just right.</p>
-    <p class="about-p">这本网站是一本持续增补的私人影像志。每一组按人与地方归成一卷，保留着当天的拍摄参数与零星记事；你也可以在地图上，循着足迹回到它们发生的地方。</p>
-    <p class="about-p en">This site is an ongoing personal monograph. Pictures are gathered into numbered volumes by person or place, keeping their original shooting notes, with a map tracing where each afternoon happened.</p>
-  <div class="about-block">
-    <div class="about-k">器材</div>
-    <p class="about-line">Nikon Z5II</p>
-    <p class="about-line">NIKKOR Z 24-120mm f/4 S</p>
+</footer>
+<dialog class="viewer" aria-label="查看大图">
+  <div class="viewer-top">
+    <div class="viewer-title-wrap"><span class="frame-title"></span><span class="frame-exif"></span></div>
+    <button class="close" type="button" aria-label="关闭大图"><svg viewBox="0 0 24 24"><path d="M3 3l18 18M3 21 21 3"/></svg></button>
   </div>
-  <div class="about-block">
-    <div class="about-k">这本集子</div>
-    <p class="about-line">4 组 · 163 张 · 7 个地点</p>
-    <p class="about-line">最近一次：2026.12.26</p>
-    <p class="about-p small">照片按地方整理，左侧可以按系列翻，也可以在地图上按地点找。每张下面那行是焦段、光圈、快门和 ISO。</p>
+  <div class="screen"></div>
+  <div class="viewer-foot">
+    <button class="prev" type="button" aria-label="上一张"><svg class="arrow" viewBox="0 0 32 32"><path d="M2 16h27M18 5l11 11-11 11"/></svg></button>
+    <span class="count" aria-live="polite"></span>
+    <button class="next" type="button" aria-label="下一张"><svg class="arrow" viewBox="0 0 32 32"><path d="M2 16h27M18 5l11 11-11 11"/></svg></button>
   </div>
-  </div>
-</div></main>
+</dialog>
+<script>window.GEAR_SAMPLES=[{"title": "老妈", "exif": "91mm · f/14 · 1/800 · ISO 64000", "thumb": "img/mama/01-960.webp", "full": "img/mama/01-1920.webp", "w": 4032, "h": 6048}, {"title": "老妈", "exif": "60mm · f/4 · 1/800 · ISO 14400", "thumb": "img/mama/23-960.webp", "full": "img/mama/23-1920.webp", "w": 6048, "h": 4032}, {"title": "老妈", "exif": "110mm · f/4 · 1/800 · ISO 10000", "thumb": "img/mama/08-960.webp", "full": "img/mama/08-1920.webp", "w": 4032, "h": 6048}, {"title": "老妈", "exif": "70mm · f/4 · 1/800 · ISO 2000", "thumb": "img/mama/22-960.webp", "full": "img/mama/22-1920.webp", "w": 6048, "h": 4032}, {"title": "睡不醒的恋胖子", "exif": "45mm · f/4 · 1/320 · ISO 8000", "thumb": "img/shuibuxing/01-960.webp", "full": "img/shuibuxing/01-1920.webp", "w": 4032, "h": 6048}, {"title": "睡不醒的恋胖子", "exif": "54mm · f/4 · 1/320 · ISO 11400", "thumb": "img/shuibuxing/07-960.webp", "full": "img/shuibuxing/07-1920.webp", "w": 6048, "h": 4032}, {"title": "睡不醒的恋胖子", "exif": "53mm · f/4 · 1/320 · ISO 14400", "thumb": "img/shuibuxing/05-960.webp", "full": "img/shuibuxing/05-1920.webp", "w": 6048, "h": 4032}, {"title": "睡不醒的恋胖子", "exif": "120mm · f/4 · 1/400 · ISO 10000", "thumb": "img/shuibuxing/18-960.webp", "full": "img/shuibuxing/18-1920.webp", "w": 4032, "h": 6048}, {"title": "简青旭", "exif": "103mm · f/8 · 1/160 · ISO 100", "thumb": "img/haichuang/01-960.webp", "full": "img/haichuang/01-1920.webp", "w": 4032, "h": 6048}, {"title": "简青旭", "exif": "28mm · f/10 · 1/160 · ISO 125", "thumb": "img/haichuang/15-960.webp", "full": "img/haichuang/15-1920.webp", "w": 6048, "h": 4032}, {"title": "简青旭", "exif": "74mm · f/8 · 1/160 · ISO 100", "thumb": "img/haichuang/05-960.webp", "full": "img/haichuang/05-1920.webp", "w": 6048, "h": 4032}, {"title": "简青旭", "exif": "96mm · f/10 · 1/160 · ISO 100", "thumb": "img/haichuang/11-960.webp", "full": "img/haichuang/11-1920.webp", "w": 4032, "h": 6048}, {"title": "上海", "exif": "29mm · f/22 · 1/1000 · ISO 22800", "thumb": "img/shanghai/01-960.webp", "full": "img/shanghai/01-1920.webp", "w": 6048, "h": 4032}, {"title": "上海", "exif": "37mm · f/22 · 1/1000 · ISO 4000", "thumb": "img/shanghai/18-960.webp", "full": "img/shanghai/18-1920.webp", "w": 4032, "h": 6048}, {"title": "上海", "exif": "120mm · f/4 · 1/40 · ISO 1600", "thumb": "img/shanghai/31-960.webp", "full": "img/shanghai/31-1920.webp", "w": 6048, "h": 4032}, {"title": "上海", "exif": "69mm · f/22 · 1/1000 · ISO 5000", "thumb": "img/shanghai/35-960.webp", "full": "img/shanghai/35-1920.webp", "w": 6048, "h": 4032}];</script>
 <script src="assets/app.js" defer></script>
 </body></html>

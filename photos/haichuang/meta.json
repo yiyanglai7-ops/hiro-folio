@@ -1,9 +1,14 @@
 {
   "title": "简青旭",
+  "en": "Golden Ginkgo",
   "city": "杭州",
+  "city_en": "Hangzhou",
+  "category": "portrait",
   "date": "2026-12-06",
   "theme": "light",
   "lede": "第一次互勉，海创园的银杏刚好黄透。",
+  "pair": [15, 1],
+  "picks": [1, 15, 5, 11],
   "camera": "Nikon Z5II",
   "lens": "NIKKOR Z 24-120mm f/4 S",
   "exif": {
@@ -45,6 +50,7 @@
   "places": [
     {
       "name": "海创园",
+      "en": "Haichuang Ginkgo Park",
       "lat": 30.2765,
       "lng": 120.0085,
       "photos": "1-34",

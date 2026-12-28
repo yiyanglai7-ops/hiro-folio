@@ -1,11 +1,16 @@
 {
   "title": "老妈",
+  "en": "Dearest Mom",
   "city": "杭州",
+  "city_en": "Hangzhou",
+  "category": "portrait",
   "date": "2026-12-26",
   "theme": "dark",
   "camera": "Nikon Z5II",
   "lens": "NIKKOR Z 24-120mm f/4 S",
-  "lede": "",
+  "lede": "滨江天街西西弗的暖黄灯光下，翻书的手与鬓角的珍珠。",
+  "pair": [22, 1],
+  "picks": [1, 23, 8, 22],
   "exif": {
     "01.jpg": "91mm · f/14 · 1/800 · ISO 64000",
     "02.jpg": "86mm · f/14 · 1/800 · ISO 64000",
@@ -36,6 +41,7 @@
   "places": [
     {
       "name": "西西弗书店 · 滨江天街",
+      "en": "Sisyphe · Paradise Walk",
       "lat": 30.20333,
       "lng": 120.19944,
       "photos": "1-25",
