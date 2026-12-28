@@ -401,7 +401,8 @@
     if (!strip || !list.length) return;
     var panels = [].slice.call(strip.querySelectorAll('.panel'));
     var capEl = doc.querySelector('.hero-cap');
-    var center = 0, timer = 0, paused = false, busy = false;
+    var metaBar = doc.querySelector('.front-meta-bar');
+    var center = 0, timer = 0, paused = false, busy = false, settled = false;
 
     function itemAt(off) {
       return list[((center + off) % list.length + list.length) % list.length];
@@ -429,44 +430,50 @@
       if (!capEl) return;
       var cur = itemAt(0);
       capEl.innerHTML = '<b>' + cur.title + '</b>' + (cur.sub ? ' · ' + cur.sub : '');
+      if (settled && !reduced && typeof capEl.animate === 'function') {
+        capEl.animate([{ opacity: 0.4 }, { opacity: 1 }], { duration: 200, easing: ease });
+      }
     }
     function schedule() {
       clearTimeout(timer);
       if (paused || reduced || doc.hidden || list.length < 2) return;
-      timer = setTimeout(function () { step(1); }, 4200);
+      timer = setTimeout(function () { step(1, false); }, 4200);
     }
-    function step(dir) {
+    function step(dir, byUser) {
       if (busy || (viewer && viewer.open)) return;
+      if (byUser) HiroSound.tick();
       busy = true;
       clearTimeout(timer);
       center = (center + dir + list.length) % list.length;
-      if (dir > 0) {
-        var moved = panels.find(function (p) { return p.dataset.slot === '-3'; });
-        panels.forEach(function (p) {
-          var s = Number(p.dataset.slot);
-          p.dataset.slot = String(s === -3 ? 3 : s - 1);
-        });
-        paintPanel(moved, itemAt(3)).then(function () { busy = false; schedule(); });
-      } else {
-        var movedR = panels.find(function (p) { return p.dataset.slot === '3'; });
-        panels.forEach(function (p) {
-          var s = Number(p.dataset.slot);
-          p.dataset.slot = String(s === 3 ? -3 : s + 1);
-        });
-        paintPanel(movedR, itemAt(-3)).then(function () { busy = false; schedule(); });
+      var wrapped = panels.find(function (p) { return p.dataset.slot === (dir > 0 ? '-3' : '3'); });
+      if (wrapped) wrapped.style.transition = 'none';
+      panels.forEach(function (p) {
+        var s = Number(p.dataset.slot);
+        if (dir > 0) p.dataset.slot = String(s === -3 ? 3 : s - 1);
+        else p.dataset.slot = String(s === 3 ? -3 : s + 1);
+      });
+      if (wrapped) {
+        void wrapped.offsetWidth;
+        wrapped.style.transition = '';
+        paintPanel(wrapped, itemAt(dir > 0 ? 3 : -3));
       }
       updateCap();
+      setTimeout(function () { busy = false; schedule(); }, reduced ? 0 : 160);
     }
 
     var jobs = panels.map(function (p) { return paintPanel(p, itemAt(Number(p.dataset.slot))); });
     Promise.race([Promise.all(jobs), new Promise(function (r) { setTimeout(r, 1400); })]).then(function () {
       strip.classList.remove('is-settling');
       updateCap();
+      settled = true;
       schedule();
     });
 
-    strip.addEventListener('pointerenter', function () { paused = true; clearTimeout(timer); });
-    strip.addEventListener('pointerleave', function () { paused = false; schedule(); });
+    [strip, metaBar].forEach(function (el) {
+      if (!el) return;
+      el.addEventListener('pointerenter', function () { paused = true; clearTimeout(timer); });
+      el.addEventListener('pointerleave', function () { paused = false; schedule(); });
+    });
     doc.addEventListener('visibilitychange', schedule);
 
     panels.forEach(function (p) {
@@ -475,15 +482,14 @@
         if (s === 0) {
           openViewer(list, center, p.querySelector('img'));
         } else {
-          HiroSound.tick();
-          step(s > 0 ? 1 : -1);
+          step(s > 0 ? 1 : -1, true);
         }
       });
     });
     var prevBtn = doc.querySelector('.hero-prev');
     var nextBtn = doc.querySelector('.hero-next');
-    if (prevBtn) prevBtn.addEventListener('click', function () { HiroSound.tick(); step(-1); });
-    if (nextBtn) nextBtn.addEventListener('click', function () { HiroSound.tick(); step(1); });
+    if (prevBtn) prevBtn.addEventListener('click', function () { step(-1, true); });
+    if (nextBtn) nextBtn.addEventListener('click', function () { step(1, true); });
   })();
 
   /* ---------- 9. 首页分类滑轨 & 精选印样洗牌 ---------- */

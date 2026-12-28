@@ -363,7 +363,6 @@ html.mouse[data-theme="dark"] .theme-btn:hover i{transform:rotate(145deg)}
 .panel:is([data-slot="-2"],[data-slot="2"]){--shift:42.5%; --zoom:.55; --cut:14%; cursor:pointer; z-index:1; opacity:.82}
 .panel:is([data-slot="-3"],[data-slot="3"]){--shift:59%; --zoom:.4; --cut:20%; opacity:0; pointer-events:none}
 .panel[data-slot="0"]{z-index:3; cursor:zoom-in}
-.panel[data-slot="3"]{transition:none}
 .panel > div{
   position:absolute;
   width:34%;
@@ -397,25 +396,37 @@ html.mouse[data-theme="dark"] .theme-btn:hover i{transform:rotate(145deg)}
 
 .front-meta-bar{
   margin:clamp(16px,2.4vh,26px) auto 0;
-  width:min(460px,88vw);
-  display:flex;
+  width:min(388px,90vw);
+  display:grid;
+  grid-template-columns:32px minmax(0,1fr) 32px;
   align-items:center;
-  justify-content:center;
-  gap:16px;
+  gap:12px;
   font-family:var(--mono);
   font-size:10.5px;
   letter-spacing:.12em;
   color:var(--muted);
+  font-variant-numeric:tabular-nums;
 }
 .hero-step{
-  width:28px; height:28px; border-radius:50%;
+  width:32px; height:32px; border-radius:50%;
   border:1px solid var(--hair-strong);
   display:grid; place-items:center;
-  color:var(--muted); font-family:var(--serif); font-size:14px;
-  transition:border-color .22s, color .22s;
+  color:var(--muted); font-family:var(--serif); font-size:15px; line-height:1;
+  padding-bottom:1px; user-select:none;
+  transition:border-color .2s, color .2s, background-color .2s;
 }
 .hero-step:hover{border-color:var(--bronze); color:var(--ink)}
-.hero-cap{min-width:190px; text-align:center; white-space:nowrap; overflow:hidden; text-overflow:ellipsis}
+.hero-step:active{background:color-mix(in srgb,var(--bronze) 14%,transparent)}
+.hero-step:focus-visible{
+  outline:none;
+  border-color:var(--bronze);
+  color:var(--ink);
+  box-shadow:0 0 0 2px color-mix(in srgb,var(--bronze) 26%,transparent);
+}
+.hero-cap{
+  width:100%; min-width:0;
+  text-align:center; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;
+}
 .hero-cap b{font-weight:400; color:var(--ink); font-family:var(--serif); font-size:13.5px; letter-spacing:.06em; margin-right:6px}
 
 .front-caption{margin-top:clamp(18px,3vh,34px)}

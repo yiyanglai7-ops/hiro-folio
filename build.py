@@ -759,6 +759,16 @@ def page_index(site, series, pts):
     n_total = sum(len(s["shots"]) for s in series)
 
     # 精选 5 幅展厅轮播播放列表 & 精选印样墙
+    def hero_sub(s, sh):
+        loc = ""
+        pidx = str(sh.get("place", ""))
+        places = s.get("places") or []
+        if s.get("city") and s["city"] != s["title"]:
+            loc = s["city"]
+        elif pidx.isdigit() and int(pidx) < len(places):
+            loc = places[int(pidx)].get("name", "")
+        return " · ".join(x for x in [loc, s["date_str"]] if x)
+
     hero_list = []
     curated = []
     for s in series:
@@ -771,7 +781,7 @@ def page_index(site, series, pts):
             full = f"img/{s['slug']}/{sh['variants'][-1][0]}"
             entry = {
                 "title": s["title"],
-                "sub": f'{s["city"] + " · " if s.get("city") else ""}{s["date_str"]}',
+                "sub": hero_sub(s, sh),
                 "exif": sh.get("line", ""),
                 "thumb": thumb,
                 "full": full,
@@ -789,7 +799,7 @@ def page_index(site, series, pts):
                 if sh:
                     hero_list.append({
                         "title": s["title"],
-                        "sub": f'{s["city"] + " · " if s.get("city") else ""}{s["date_str"]}',
+                        "sub": hero_sub(s, sh),
                         "exif": sh.get("line", ""),
                         "thumb": f"img/{s['slug']}/{sh['variants'][min(1, len(sh['variants']) - 1)][0]}",
                         "full": f"img/{s['slug']}/{sh['variants'][-1][0]}",
