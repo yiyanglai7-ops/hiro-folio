@@ -987,6 +987,14 @@ a{color:inherit; text-decoration:none}
   padding:0 5px;
   border:2px solid var(--mat-bg);
 }
+/* 地图引线（TMap 模式 SVG 叠加层） */
+.pin-leaders{
+  position:absolute; inset:0; width:100%; height:100%;
+  z-index:3; pointer-events:none;
+}
+.pin-leaders line{stroke:var(--accent); stroke-width:1; stroke-opacity:.78}
+.pin-leaders circle{fill:var(--accent); fill-opacity:.85}
+
 .pin-name{
   position:absolute;
   left:0; top:30px;
@@ -1002,6 +1010,21 @@ a{color:inherit; text-decoration:none}
   border:1px solid rgba(38,30,22,.14);
   border-radius:2px;
   box-shadow:0 2px 7px rgba(30,22,14,.09);
+  transition:background-color .35s var(--ease), color .35s var(--ease), border-color .35s var(--ease);
+}
+html[data-theme="dark"] .pin-name{
+  background:rgba(28,24,20,.94);
+  color:#eae2d3;
+  border-color:rgba(194,163,118,.34);
+  box-shadow:0 3px 10px rgba(0,0,0,.38);
+}
+@media (prefers-color-scheme: dark){
+  html.theme-auto .pin-name{
+    background:rgba(28,24,20,.94);
+    color:#eae2d3;
+    border-color:rgba(194,163,118,.34);
+    box-shadow:0 3px 10px rgba(0,0,0,.38);
+  }
 }
 .pin.lb-top .pin-name{top:auto; bottom:30px}
 .pin:hover{z-index:10}
@@ -1009,20 +1032,11 @@ a{color:inherit; text-decoration:none}
   transform:translate(-50%,-50%) scale(1.08);
   box-shadow:0 6px 18px rgba(30,22,14,.28), 0 0 0 2px var(--accent);
 }
-/* 城市聚合圆点：双层古铜光环 */
-.pin.is-cluster .pin-dot{
-  width:68px; height:68px;
-  box-shadow:0 0 0 7px rgba(140,106,67,.12), 0 6px 18px rgba(30,22,14,.26), 0 0 0 1px rgba(140,106,67,.48);
-}
-.pin.is-cluster .pin-name{
-  top:41px;
-  font-size:13px;
-  font-weight:500;
-  padding:2px 11px;
-}
-.pin.is-cluster:hover .pin-dot{
-  box-shadow:0 0 0 11px rgba(140,106,67,.18), 0 8px 22px rgba(30,22,14,.3), 0 0 0 2px var(--accent);
-}
+/* 远景总览态：略缩小圆形与字号，7 个地点同屏更从容 */
+#pins.is-overview .pin-dot{width:42px; height:42px}
+#pins.is-overview .pin-dot i{min-width:19px; height:19px; font-size:9.5px; line-height:15px; right:-5px; bottom:-2px}
+#pins.is-overview .pin-name{font-size:11px; top:25px; padding:1px 8px}
+#pins.is-overview .pin.lb-top .pin-name{top:auto; bottom:25px}
 
 /* ---------- 关于页 ---------- */
 .about-head{padding-top:68px; padding-bottom:28px; max-width:42em}
@@ -1170,8 +1184,9 @@ a{color:inherit; text-decoration:none}
   .pin-dot{width:44px; height:44px}
   .pin-name{font-size:11px; top:26px}
   .pin.lb-top .pin-name{bottom:26px}
-  .pin.is-cluster .pin-dot{width:56px; height:56px}
-  .pin.is-cluster .pin-name{top:35px; font-size:12px}
+  #pins.is-overview .pin-dot{width:38px; height:38px}
+  #pins.is-overview .pin-name{font-size:10px; top:23px; padding:1px 6px}
+  #pins.is-overview .pin.lb-top .pin-name{top:auto; bottom:23px}
   .map-zoom{right:14px; bottom:44px}
   .map-hint{right:14px; bottom:14px; font-size:9px}
   .map-scale{left:14px; bottom:16px}
@@ -1279,14 +1294,6 @@ a{color:inherit; text-decoration:none}
 <main class="map-main">
   <div id="map"><canvas id="atlas"></canvas></div>
   <div id="pins">
-  <button type="button" class="pin is-cluster" data-kind="cluster" data-city="杭州" data-lat="30.222190" data-lng="120.125580" title="杭州 · 3 处 · 110 幅">
-    <span class="pin-dot"><img src="data:image/webp;base64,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" alt=""><i>110</i></span>
-    <span class="pin-name">杭州 · 3 处</span>
-  </button>
-  <button type="button" class="pin is-cluster" data-kind="cluster" data-city="上海" data-lat="31.141375" data-lng="121.409225" title="上海 · 4 处 · 53 幅">
-    <span class="pin-dot"><img src="data:image/webp;base64,UklGRl4cAABXRUJQVlA4WAoAAAAQAAAAiQAAiQAAQUxQSPIAAAABgCTBbdyo//9pHBODAGafiogJ4LZeprIebSLLBrLOJvtYOppIh9PoeBIFTKGQERTznqIeU9hLCnxGkY8o9AUFt1N0M4W3UnwjFbRRRROVtFBNAxUdSlUfUtlHVHciFX6bKs+j0m9R7WlUfBhVn0XlR1H9Tw4NOIgm/BLRiF8gmvFblv49yQ58y2IFvkDYgC8RFmAQ+vHJQTtGoRuz0Ixh6MU0tOK9nZiHRry/DxPRhme78HQThqIHji3w7IBrA3zz4ZwO72y4J+NgKm5m4moiDqfhdhbO5yBhCkImIOg1wl4i8BVS+xHdi4IeFH2Gyq9xG1ZQOCBGGwAAcF0AnQEqigCKAD4xFIdCoiELjgMyEAGCUAaXKAHXwh78Z5p9gf0O6sVZ5dXNP559tHoU8wDnNeYD9svVo/33q5/sXqDf0v/W+tj/2PYy/d72AP259Oz9wvhU/vH/d9MjNcP5z+MX6x98/8gP1L9a/xD5n+zfkr/af/Z/k/hh/r/Kvzp/u/7N6n/xv7H/ff7Z+0/91/d75W/xvgr8Lv5j8p/618gv4j/Kf7l+V/9r/b352vhf9P3gmpf4b/leoF64/N/8f/f/3I/v/pTakHtJ9g/2H3AfYB/JP5p/oPzX/wH//+fP8N4Pv1f++/73/B/jt9gH8j/qf+4/t35h/SX/Ff8//Kflb7TfzL+6/8//Hf5f/2f5f7A/5N/Rv9r/eP81/6f8v////d96vs0/bT//+6T+zzkY3xmfU5de30XVQg+SrFEOdMBOKZm7tZYH9i4pL9kF4phxoyQuCSpQI7filOnz6tyGm5DtkjY1fWSDQPao5mSbrCVMcJ16Je+gN1CegJFl9MIL/w/eqvOpsYB2uNJfdVQ7s1lq+DJ5va4jN3sTeHGf4oM5oyo1uWGP4hvYoeb9oWmwZkljz2CgmV05J8F31nHWp2NRiEdALreC6qb+IvPsAPKYV/N45HWYBZlO4LU/itWdUh7TY7lYnHR7kZZknhGoNDUg4F+wGG0uq+MtjtwQZGKtSBT+Zfov5vVCDn3I1H/QZr0gaIKg1rjH/WoTb/cD5yOTXP4tPzs6pbV5NeCsCPQ2y67mYisuK+tTG+k0m4jxto3591PU0sTmBNH2gspb4W4lZmCXKpWDEYEwJloxsg0Q/E+ieMjbhLQ59irRNaVk64n8PDpngvsLvMydv6dT6upsknohuDWMIgDv+qsB+Qisdy2ACOX4I32nniPFtpXPIUk1oB4EEb78P8QaGeG+wYDAsYlUZ0WKE/22YGuLUoq5UCWoUPfiOuEuV1p13bGyexcoHhnY9cteUQTrb9rO+RewfOYByL8akYiX9cQAAP7/j70r/WADb/RdlB2oW7P2TMOtNiILdj3w06f19fIQSTwqRGQcRIMLaFsvMxfPpmUFjz/3Brz8XJrdoQZb1y1b8OIpi0F7pbx+2z4WyMonQQk2I26WA45Dr2SDKh4Wi7IVQ6S/neJo+kn97oqUg/ha/kiyFjCApnabafhN2hg04qa+zPAIQBJ/WulwJ/ntMwLCeFZfLyHvfLoTiXaclDJdFDQhNzEiLYU7B8z7Q6IcZiKsCEPlSd+Bv+lztBpRV1f+hRlYDOr5E9Q30TM+LZ0QJ+SKmbmVQvqUlc9oht/lPJWnIlNTv7LPnZJR1W42OrvNHYSbTYG9jPhot+tUoQEBOEr/etNvvQD9K5hHZwfmXkX1RG2/3nZg61/ylBDqfx6ljM/Jbz2NOnkinDwErGLU0nKysQOi7TMjXqQA3jsO+tD2Vy2sp39ivlS/9L5TnqTyfvJ+5Q8p5OujjzNM7GEXxDesLQoXy8vkg0ExG/M/ZOuQuNemOS9L+4kQIehHmJg5S3TNzUQgKzCXtxAIBSpIuH1I+MQquobsqFNBIHqxL16Fp8BOkJKUsCqum5v0xuVT3oc1ze5A8NwAItoC5HtRBPRZW8DisfwkHvEFcoZ36/R+eKmfr35laUy8HBOz///B3g9/6wAbf83Be7cGVgE1sobH1PhchLW4luRN77wMXtrkA/OVTtUHPqbysAeNGXgNepJI9CU/DAePofoDSRMhv/xiSczRrd71f/DXvr+7cXYoecZ9D+lrvi8nFPhKHu442bk0tRyHKZF3JsQqqpRAsiOlXjHktT2DCjIAKol5zHmQm3C37Gc2Xf4ln6lLbkUdNZNurkz3gWm+o0Kjr4Q4bzrltp0gXLwORZ/0fDruFHce5pJafYCC1mH4yFW2EfI5DQhKh20dFlcr5v5eMaceETfKe//4iMmRpj0d4HGovtWe2s2p9kmFv228cmhd5XDHAL7NfkupKwOnGLW44fut45Q5H6E6IeZBgK2FNerXojv8pP0SBoEYy0DiXz4fK+swtppci/SnTbe7AyXy+R0stLInrlwRJmMKkGBwdTa5kkMeWPLMw/GOjfyqd01Tc+lFbtzXDOISKBwRzwm4QuGPJ/GVtVlxKaDfnqa/VuCgJknEV53jYqPmEc4o97PvhZRYosygo/dA/bsvkR1VbBV+b26EmFQWbJBbjosafF2ZQDjJ32tPBBRezTkr8n1LcjFc3ZXG3dZM7IeXsV1m3FShP+iyZYpHQjXEyfUoF1iGU2OdRp8q4kEwzk+ecyrVU0KkmW5fZC38u3El4UsJjOJZQJ6eqDW4Pb08fdOsc3Qdb19ehlTnjzUsnuCzdwwu7NEkY33zqbovfiQ6iPzuwSE1jL2OJzZ2mI2PDwPMH7QXHX+ZE8VwkgqYWjzn6dGzigqjStY8QLBpzA7uBp0b90qV47DWMIAUJeD/bBjoF/bAnPWvtKq/kP7TendEhhdkLFivqf5uDs7c1shAyDYxWcXxvBtTGfOEi4fyir9rqC9xeugsB4epXqD51iCPlML4Tk4np0xkJi/US1hAZoU7Ts8FB9MuFR3bMy0H5gvw6RmrEQczUTsQR4/JnTRIkwVv8z2bczSqFHw4Zs/llrGKxjiDVCdchhm5+goRq5w1BsQWovTBoNCPas6RjAokpJ8ssn7xrPvRYNs9pjRf5RVxBtn8UFgiYCcPe6J73hhPZNbOhxwCQGW+dJZi9fmZpF1V3Kxw1AgLP7nZQKZ6MNx0jWCYg1RdmJzN+PDo/UgPSKO1rY81WL19Q0Qw0QbhW7Zx5M36RftbZG9Otf46/fjDoODnLUrhYyX3GFlriBjoFfJ2bdA3EeRd5lRhl6xh9pnuI816U9LMuRrjzPHbBsA1LBZoKzbNQC3RLAgd4G0hFDqro8CsdON5Iyxk8FY7mgcTvqj9FiSU+tGcpL6SglofmLSTYVXTZUVJXW7cSNTmUpKco6sXNmfdKYWspZ+L6jOTyzn2X0TPKK1a8rAI4SeTp7BwJV9oPCbyUm85jHWFojgGs/049+Vul6SnEb0TcU7xP7+vj9OuW8MX4vzXisMHHWCqvZBgWDONL6dZNhO6Pn3VNgAVawT/BUcZo/PpEq8FjbOTogCvJ7rF3qV0Tx9KYYqWst8GJyeInsyLQOshEtZvJqPw/snH+lKsXhKvyK2JyU49aJgatIjhtp6eid5lrV5RyT3wXwUkXCa8rhCJd877JyoIVOB9GTtHRlBbvwntYn8WGzCfmv7AenVXucCBfxucaEyiNW54dykJgz7bxiLAaksKHJX7mjqFgwMSf/tLVwzL7G2lc06wERfv9p3EAmelkMkAkw3QaUhj6oiV3oGzJvQAwzclfsIDtvC8t8wF8FemP1I5iLx/4jC9qQWl78lJdRMk+twwiGpvRwWiqeWEpuh/BRmiAXa34u2Bkwf2nAZ3i/Nt8nc8sQvIp6+Z9bbxkdPlQSbVGoby0/XlS5JbE257hvU0PErDk+PTN4c1BgST9oXa+QLXwAZnQdGrbxQxjym+Dhnor26IB8yAios+LeHME9O1K9GwZwUICrADZqzBu2Sdbevba2pSijoJvcKMoQi/qaqlfSm+stV3p6M7/EfA2yTgkqq/pOWJ/bRZZKQXXEGRrsIXbRt0/J0ucyFuKaCQXa6BXUXc0VCJ7P7CL9aFRi+eHA88fxmvnEmJ37zkR2+Czp/GhntbfWmM1xb0KjmXviwmsOHSo8OCncTv3Uph0bmGaSQyx8FMc/HqALB95fwO81EK3yq33Xfd6vI43KfyL79p4AzhJfxsECH1nPRgYMtfYVMzClHUxxxxgeDN3hvpuJFLcchzSI6G6yOt+zRVgSdSzDnfd5u3icboxUnhXY6YhG5dFj2sU9M7pPsYOe3SgHHHGiDPsOrDnD2sRo3gBuGjuKE0DgShBj8Hza/jmt1i7GU7wV4MH5kIdm3jc7gTWwmdXILy1EzwyaOH1YnrxAUSkr87vC8p39C3F5FS2+btqac++M4PgT6zZos5nWVUe/wpTlDKYOoczfQbS/eGxZOnfM3NMY3qQzrlRr0ZnxIpuNlXLah40mOV8kKu8Cl5SMEXSID597l3/DQz8sEkPRYuBzlkWuNaRshEVeNgg98gftnsnSh/FJ5S829HrGVVUe0f+e0KVeu3nZew0XuHhwJYp8V6jrKyO0WtijT3CYmRAaODC67To0DSgI3XW4yRVIkFMKbn9WNU3vzciSKOgfWn74Y52krccnRMhJ6MtybUO0WDzCZIaWPmJX/8QfZapPWeNajSDf+wgW61NLsY/lZCPJvpt6W2WmHmuW+sBG/Ln6+rYo+WSR9+f9brnG4Y5dEU5WOPc8uxzoOR2pVDfhSVB1cS0jAA2uzbF+WrMTQmD0vY+Wn8S3uo9FQDVPsalmO0XRTNHkfFLJg1Xmwi3pdraZzShqsl0i5y2EABsIruWhdHCKyOXBiefRpTk1eXvcvDLQNHj24WAK2S/K0YWHmAcxJhqkcYQzwytwLcLmWrpZ17qNfwBzn6quAPUsInGtstfFA58qQnvTI6deKBpOwRG/lfLNerEHYD03IPFhHpwCmAVJC3o9P+C7MtpJGlkjlbph8SnOt3beXPNI8zXmPRdq3wkNywhFt8fO2QTYs9/+tWkv1/0GtPKtKMezGTsjdVee8haJ+0toHmxKwVnaDcHjcFwM3V350ViwqYgLJ7dKlf3rEkZSdkdMswjWNSp7W62BwWgPvyzqgNcuCsdnGsxacxSlQ8ZtP/x4Jm3ube/SbkrHxv8vuXh1imHzinbVSm//cNR7wy8gM/9oj7C0FPBQB+YMGNJfSYO89IEE+78CSQlNtMDJh3QhBU2qgXLuWClkpI89TTRw0lBpfbwLXqcDiks8YVERlvD9MG6TPZb8fkaGG+psN36XRlo/qeTqg6A61oReMtaqfWVTrAeBRgh5hbUT9rmZFR9KsZf+SZZc5NOzR3qPhvETI6J+0depESWdPw2H6Qgv6yfYTNPy8s2mBnw8VaodMJVfDD+TJJGEL3I7WsgbP4qPFuK2DcoInEpbojlnH9ZPrQj6aHmTg7fkcyIYBveIog9HLV51RkEmpqZFenYN1gEeVolaibCh+JldF2w8K0Gf9N6lZYe0kABt+ryLAKp+Y0z7cQQQAlOlVeTSl7AnfApxSCvE22JlYJE65Q/8PBKbkaszaaH4UBHJV/lH93aAS8M0p33yd3OwOVmKDjbmhY8D3rJS1aDMcFN99TmjsOjkqRoIYVfJ7X7aF69f/8i7C+82Ef24xt2KIgdWLFhB+uZ6S4NTK8mwD1xo6snVYM7Ehn4yQIHjxK7O+PGoG6nGhEwxK1/M2SkkdfecC/w2V9bhey0Ga7bVAuElYjGKN2kpzghNLfRn/Yn4xpyU3u1OK+VSJtloSN4siTsFJ97Fnqkq1iZlTkYojxzbmRfr90bt9wSUuCNaz0ukoLmXFMKLdDYkoLbQbH4SeCXU0HplIZUjIfoysD69mwJQysLgLyBEWORBtdrnZRG//x43gFsr46XOFi4wLYLnnNsxQ0O4nAQXm1+YnzWPxrekkX2GT2twB0yENYnzmp3Mc9Zy8evWJS7KDW38ot9KILeVJ/Uxsj+WhfVbnjuFvdcMhU/+wu22YATAKUxDl3t84/hygHPRhEvmJrKfFc6dbkIkm/9/dx4i7NRpHqFZba19z6mRhSR0840YmlB6Mw3Nqt6dj2ebNPwFqDeDL4bCKuchEcGqSF7/v1QQlHMSexPRuw4WxS2mV8NUq+QsDMmvx7LflNCpFui1OjO8ZZmAoGaKxZ7ZUUaZaF/kNTElC8HYWrEul5XBY+AlAwLjG2IMOeunNZiCUKx7/YuSfEwBk+gpL4au23QDvBpK974RBjqqYYMNeh390TSMpSi/7TAabGPU+UoAvlEXRkF6kSjHhuB95G2XsCgv8dUX9lS3iPtnYOzMwdoOYTfy33RXeYk0Wq5n8mRU9djXmmLDl0I1j34FS50Nco7Ra1QI0HLBY9AdyOzr4Ga80sJVSrtU2xVgmeJ8dgaDu//eONwcW3R91sc5txuwHBTEh0JDHe0glq6VOxIFQzJ/SXabj4o1hIbLbjgM1WQPnmZHQnLhkMz8kNbaAmC6O8Awy54ughKc+r1hLvoa0xsStwwpMD6AuN/B5EkUuLJzPEwkJ1lNe0sKtyQGOg3TazyaxgYY76QY+CzoTF/EKoCKBARtKRgbhG+fDGRafhGPj/4N7DsVlzNn9ZzNI+FlZTLKqn705mU5KAIX8+Mtuh8kAH+Eqo/stI4iKU2gJWMjfXUzXoaVmDmuRKJezW+ae8qyOX7c6Nl3X8W2cZJWnUFmk3r6XpsmKkp4TQW5SVLaFPNE/o++AX9XjF9h0YwBDn3UooCCMogumLV4LjW6ySuJJ0qD19R9Tr55m0lrpXQ/MEV8IrdkTIreTgJd8uEkUzhtShS9waH3OLBLtSP1vAIZonbLJzzQ1UToTuT4wz9Oyya0H6gwBHrOZu7viOsw2cLI/SeuFpK3qTt/3283HsitKs70164UWz/WZehnjZaWmmptlKtucFwaU93V3QqMyTEFVI6Dwzr7e7ohT4weHp3lsYGhAOdUi3PiOmX3M5MsrbiCrBWqqUwp3FgHeDUVZfVMC3jbp47iN/EIGML9rIc3p/NwcNT++j7n82GHYu7y23G6YFpbFXCKeIP9WycWO7erp/uQhp+D9MFyKary4FdY4/I0BqaX6bs+qv16o/hmaHVyl8NMs1GwhfHVIrnxvdEAjycZIZh2TUiQImCXng1kdu08MowFMHyh/YnDd5b6GMR+yCMCnGeyOTL0F3PU+cOqoMmuoMPnXi5iyIb0BfG3nFj8YuAnwXgjCDeCYAxWcT5RdzJ0qnDMkEeitJ/T17FLAenBGS3VOzK9JwbqWhl2ZopSaU8SUnF+WsUYG5G+IDgnFz31KGGPLtEV/qzywZbMFqttSLbq6DdmQvkhTVb0ddBsg7UckaSfssM2W0UEm0wbOTmjeDVRwJKJn6mLO4oJURl4BX4K0H5AjBp/ItS1fVOLbWf/jtKug1jAFWAzSytVEMPMjF1BsxkVTHqXr1nwweLu/FdzEG5hxNY/XVXEjTJAji8xK7j2Qh2Lr4rXMFk5Rx7IGHxKeELhGqWPFXJXfl844n6Q+NeGMGkEPrTzlKl4THhjo62Jk0zc1ZjZcWPGy0KHjB3tF2Y8HUg9SAP4cD1G/wR1s/HutQV8cc5CgHc8tNmta6T95GzFD4f/d0bcB62hr4jLvfM30lhM1iD1+s04tpBbTV+w0jpMM4uaDm6FhtqQsTXohF7H+gnEaI6Xtn1xbfiWMOcK7xnBfXdX4V/isYjG5JRPsJscwhVtRVU0N/oHh9IB2yiXDVeG+zje9+dJFu+8LdzsZT0WMKzyWqz11zpo9PDYMW/OXViV4Ooj2ogFq0iwA3bjTvBFLb6mqdCSNAg1pE3XsyI1wlIO8ivV7yUmawEyKx4mWzTtK/0h3BMg/A7OM/VD25QHFp/xa2O0jASnnESdP82O1tOLku43DPSgA64EfZVyXAl8q7WwQAUFfw81HaRWXBpS+ZXZjFMEAratzb4fonObHAes8ahuOFwjywCIJrCj9GBMWg61Qv3tV3b2V4/EHN8g9FxBzCkXPHUWkVUd0IcA7yNwg2VtfVcONjIrv/CaI0wfbjN1WmT7SowfkLmNOnJrZLlkfdHfqZK6vpN5SZaIUbkyw6pST8P/zDg4P+KG+MDbKsvIzQ1xoQXsxOX53bZHc2OUGmVAdP5Fs6ok+JUscroHtZtw0dK0BuK0uA93D2M6+niloGz9OXvlQRWFEyWTqKWxhmRdxSqsbw7pNJuzh9LFWL5V7kFKMfiREz7qWf+vDtet5FConlWoCQO/mt+V/ATQ01xdxLD/4Ntz5gIHLZrNzm4z4u3K2n/hVPjpL/yBsSArHzdtrI6zaSjL3ga9eHR6c0SJ8GigXZ6y8KoPeMagd0eFoQGkC7THtCTJSgfgJK6c2ke0dmkHRS72BwB2CsXOddk5jJUmHLPXehKUkLdYBdx7HdDiayFLNw1Ht6akfCKh/vs1uS6C50Kyk4f3Y4e6QFhChcyqFYyD8SsMRAAHH/+DvIjsE3h2NznyBq0PBW6C1Cbcf+x0Ai34DopNAL/kC+HujUpFWdDCuO6HlD/GxpgwfU29f3/UJdEwoCJvtBmuNSwL0W8YmgxQ2oj8zxE1APf5RkSoT+moXxR13ke4CGkJmHJXGexM9ckAduulq7FGzy5XVLXnUxJQ0ftST9X+8KE0sbc/TZhig+HCVhpwa2tRqSoGv4mM1vJhFXjCe7dauBKMx0Egvz0aija03U0PtYSVOSUvxwtpYB5O5n/93OKoT1Lc2hRULtT2zNlf9c9qSKPrv7rNn4PdlSAYL1yC1X5gq7Mk688h4VM49NrlKu1wLSCdj7MxnY6XJ54uCdbOWzqFpKF9A8qgxLrlD2VFXO7KAzGuoW7UfSaKd/8AccOJi7yTRPfc1AKCnWNV4CX57SjeI7VRzx2owpz1y6fwRVB+V58kCqDio0m6pFu9CRNVDFp0wl6iThktYRLIVNTcXlwio0PL0b96VdHis/NwTbMHKPi+obugtcNUXpf+SncVqe/g9U1S1Zxzdi4pleMe9ic1r+EkuUVQFAPuxCIwrfIfbYqy54U5IY6ulOX28FbJpkxaBzBvWG4lIo3ezGO6hAPztRq+++xCUbQeCYdCBa9rlVeZeJ92SRx7seFRaLOS4uDu7tA2RSHMuX/PgSBCjtFfX5FyM0i0xzafOcGN+zh0mhQb7yhqyHx+MXSPoz0a+DlsHJn+6FsUNZCHXzfBlSzQ5LAqBk1GvAaLKx3CjX0yT9QZsPir+5ElK1hw+V2Rv8BAnGGa1VlhpEPTporPG/wgh3cRiDv1Se+Ziy13BXvtLIOPwy17V6QVLVVO6QJA4iPCEppadch8nBbd6sIXhugeIP1wguHCKiwBA8PNHv1NHZDiLpZR4gPwveJ/dXY62vrWEt5gBI9ukhf5wELlNRQTXVoJ5Gb7CcgDBPWHhedmhlzYtozyqAEyR+Roa35st4sx6Cx4sNrsiO11CDW6Vpl4USD7VeB24TJ2+W9ynEll/6TBrmEucK6JsO5emEGDijEF+4MoBUeo6v/Y8P9OZ0Y43Ni8QzobZHnn5Hd/gfEm6zweNaHYTllfjM7ImmYK+v/ZT+S84O/K5K1r2KCyMj5Q1uXIqjdzhCPcC+LbICbSyVs0vUNAO5Lw/VYfbiBoGjIHE2gDpkfbi981/j/I+REzQZb07R0A5rgAAAAA==" alt=""><i>53</i></span>
-    <span class="pin-name">上海 · 4 处</span>
-  </button>
   <a class="pin lb-top" data-kind="place" data-city="杭州" data-lat="30.203330" data-lng="120.199440" href="series/mama.html?p=0" title="老妈 · 西西弗书店 · 滨江天街 · 25 幅">
     <span class="pin-dot"><img src="data:image/webp;base64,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" alt=""><i>25</i></span>
     <span class="pin-name">西西弗书店 · 滨江天街</span>
@@ -1333,7 +1340,7 @@ a{color:inherit; text-decoration:none}
     <button type="button" id="z-out" aria-label="缩小">−</button>
     <button type="button" id="z-all" class="z-all">全览</button>
   </div>
-  <div class="map-hint" id="map-hint">点击城市圆点展开 · 滚轮缩放</div>
+  <div class="map-hint" id="map-hint">滚轮缩放 · 拖动浏览 · 点击圆点看照片</div>
 </main>
 <script>
 (function(){
@@ -1341,13 +1348,13 @@ a{color:inherit; text-decoration:none}
   var mapEl=document.getElementById("map");
   var canvas=document.getElementById("atlas");
   var ctx=canvas.getContext("2d");
+  var pinsEl=document.getElementById("pins");
   var h1=document.getElementById("map-title");
   var meta=document.getElementById("map-meta");
   var hint=document.getElementById("map-hint");
   var scaleText=document.getElementById("scale-text");
   var scaleBar=document.getElementById("scale-bar");
   var pins=[].slice.call(document.querySelectorAll(".pin[data-kind='place']"));
-  var clusters=[].slice.call(document.querySelectorAll(".pin[data-kind='cluster']"));
   var tabs=[].slice.call(document.querySelectorAll(".map-tab"));
 
   /* ---------- 矢量地理数据（长三角 · 沪杭区域，GCJ-02 近似轮廓） ---------- */
@@ -1407,16 +1414,16 @@ a{color:inherit; text-decoration:none}
     {text:"崇 明 岛",lat:31.65,lng:121.50,min:6.5,max:10.6,size:11,ls:.18,kind:"sub"},
     {text:"嘉  兴",lat:30.75,lng:120.76,min:6.8,max:10.3,size:11,ls:.2,kind:"sub"},
     {text:"苏  州",lat:31.30,lng:120.61,min:6.8,max:10.2,size:11,ls:.2,kind:"sub"},
-    {text:"杭  州",lat:30.34,lng:120.12,min:6,max:10.2,size:16,ls:.34,kind:"city"},
-    {text:"上  海",lat:31.31,lng:121.43,min:6,max:10.2,size:16,ls:.34,kind:"city"},
-    {text:"钱 塘 江",lat:30.228,lng:120.238,min:9.4,max:16,size:12,ls:.24,kind:"water",italic:true},
+    {text:"杭  州",lat:30.39,lng:120.06,min:6,max:10.2,size:16,ls:.34,kind:"city"},
+    {text:"上  海",lat:31.39,lng:121.45,min:6,max:10.2,size:16,ls:.34,kind:"city"},
+    {text:"钱 塘 江",lat:30.258,lng:120.285,min:9.4,max:16,size:12,ls:.24,kind:"water",italic:true},
     {text:"西 湖",lat:30.242,lng:120.145,min:9.4,max:16,size:11.5,ls:.16,kind:"water",italic:true},
-    {text:"滨 江 区",lat:30.180,lng:120.205,min:10.2,max:15,size:12,ls:.24,kind:"sub"},
+    {text:"滨 江 区",lat:30.168,lng:120.235,min:10.2,max:15,size:12,ls:.24,kind:"sub"},
     {text:"余 杭 · 仓 前",lat:30.292,lng:120.032,min:10.2,max:15,size:11,ls:.18,kind:"sub"},
     {text:"西 湖 区",lat:30.258,lng:120.095,min:10.4,max:15,size:11,ls:.2,kind:"sub"},
     {text:"黄 浦 江",lat:31.158,lng:121.490,min:9.4,max:16,size:12,ls:.22,kind:"water",italic:true},
     {text:"苏 州 河",lat:31.236,lng:121.280,min:10.0,max:16,size:10.5,ls:.14,kind:"water",italic:true},
-    {text:"徐 汇 · 衡 复",lat:31.186,lng:121.425,min:10.1,max:15,size:11,ls:.16,kind:"sub"},
+    {text:"徐 汇 · 衡 复",lat:31.168,lng:121.395,min:10.1,max:15,size:11,ls:.16,kind:"sub"},
     {text:"浦 东",lat:31.215,lng:121.575,min:9.8,max:15,size:12,ls:.22,kind:"sub"},
     {text:"嘉 定",lat:31.345,lng:121.230,min:9.6,max:15,size:11.5,ls:.2,kind:"sub"},
     {text:"奉 贤",lat:30.895,lng:121.485,min:9.4,max:15,size:11.5,ls:.2,kind:"sub"}
@@ -1438,7 +1445,7 @@ a{color:inherit; text-decoration:none}
         city:"#eae2d3",
         sub:"rgba(234,226,211,.42)",
         waterTxt:"rgba(162,182,174,.52)",
-        anchor:"rgba(194,163,118,.68)",
+        anchor:"rgba(194,163,118,.78)",
         compass:"rgba(194,163,118,.62)",
         vignette:"rgba(0,0,0,.35)"
       };
@@ -1454,7 +1461,7 @@ a{color:inherit; text-decoration:none}
       city:"#2b241c",
       sub:"rgba(76,65,52,.48)",
       waterTxt:"rgba(92,108,102,.68)",
-      anchor:"rgba(140,106,67,.72)",
+      anchor:"rgba(140,106,67,.78)",
       compass:"rgba(140,106,67,.68)",
       vignette:"rgba(84,64,42,.10)"
     };
@@ -1476,7 +1483,18 @@ a{color:inherit; text-decoration:none}
 
   var W=0,H=0,DPR=1;
   var state={lat:30.72,lng:120.82,zoom:8.2};
-  var target=null, animId=0, activeCity="all";
+  var animId=0, activeCity="all";
+  var labelSizes=[], lastOverview=null;
+
+  function measurePins(){
+    labelSizes=pins.map(function(el){
+      var nm=el.querySelector(".pin-name");
+      var w=nm?nm.offsetWidth:0, h=nm?nm.offsetHeight:0;
+      if(!w){ var t=nm?nm.textContent:""; w=t.length*12+20; h=22; }
+      return {w:w,h:h,isTop:el.classList.contains("lb-top")};
+    });
+  }
+  if(document.fonts && document.fonts.ready) document.fonts.ready.then(function(){ measurePins(); render(); });
 
   function proj(lat,lng){
     var cx=mercX(state.lng,state.zoom), cy=mercY(state.lat,state.zoom);
@@ -1494,7 +1512,14 @@ a{color:inherit; text-decoration:none}
     var dy=Math.max(mercY(n0,0)-mercY(n1,0), 0.025);
     var z=Math.min(Math.log2(wSpan/dx), Math.log2(hSpan/dy));
     if(list.length<=3 && list[0] && list[0].city==="杭州") z=Math.min(z, 11.4);
-    return {lat:lat, lng:lng, zoom:Math.max(7.2, Math.min(12.2, z))};
+    var zoom=Math.max(7.2, Math.min(12.2, z));
+    // 桌面端将画面略向右偏，避开左上角信息面板（避免海创园被卡片遮挡）
+    if(W>700){
+      var shiftPx=56;
+      var cx=mercX(lng,zoom)-shiftPx;
+      lng=invMerc(cx,mercY(lat,zoom),zoom).lng;
+    }
+    return {lat:lat, lng:lng, zoom:zoom};
   }
 
   function resize(){
@@ -1505,26 +1530,51 @@ a{color:inherit; text-decoration:none}
     canvas.height=Math.round(H*DPR);
     canvas.style.width=W+"px";
     canvas.style.height=H+"px";
+    measurePins();
     render();
   }
 
-  function drawPoly(coords,fill,stroke,lw){
+  /* 平滑曲线绘制：让湖泊、岛屿、海岸线与河流呈手绘古地图弧度 */
+  function drawSmoothPoly(coords,fill,stroke,lw,keepEnds){
+    if(coords.length<3)return;
+    var p=coords.map(function(pt){return proj(pt[0],pt[1]);});
+    var n=p.length;
     ctx.beginPath();
-    coords.forEach(function(pt,i){
-      var q=proj(pt[0],pt[1]);
-      if(i===0)ctx.moveTo(q.x,q.y); else ctx.lineTo(q.x,q.y);
-    });
+    if(keepEnds){
+      ctx.moveTo(p[0].x,p[0].y);
+      ctx.lineTo(p[1].x,p[1].y);
+      for(var i=1;i<n-2;i++){
+        var mx=(p[i].x+p[i+1].x)/2, my=(p[i].y+p[i+1].y)/2;
+        ctx.quadraticCurveTo(p[i].x,p[i].y,mx,my);
+      }
+      ctx.lineTo(p[n-1].x,p[n-1].y);
+    } else {
+      var mx0=(p[n-1].x+p[0].x)/2, my0=(p[n-1].y+p[0].y)/2;
+      ctx.moveTo(mx0,my0);
+      for(var j=0;j<n;j++){
+        var nx=(p[j].x+p[(j+1)%n].x)/2, ny=(p[j].y+p[(j+1)%n].y)/2;
+        ctx.quadraticCurveTo(p[j].x,p[j].y,nx,ny);
+      }
+    }
     ctx.closePath();
     if(fill){ctx.fillStyle=fill; ctx.fill();}
     if(stroke){ctx.strokeStyle=stroke; ctx.lineWidth=lw||1; ctx.stroke();}
   }
-  function drawLine(coords,stroke,lw,dash){
+  function drawSmoothLine(coords,stroke,lw,dash){
+    if(coords.length<2)return;
+    var p=coords.map(function(pt){return proj(pt[0],pt[1]);});
     ctx.save();
     ctx.beginPath();
-    coords.forEach(function(pt,i){
-      var q=proj(pt[0],pt[1]);
-      if(i===0)ctx.moveTo(q.x,q.y); else ctx.lineTo(q.x,q.y);
-    });
+    ctx.moveTo(p[0].x,p[0].y);
+    if(p.length===2){
+      ctx.lineTo(p[1].x,p[1].y);
+    } else {
+      for(var i=1;i<p.length-1;i++){
+        var mx=(p[i].x+p[i+1].x)/2, my=(p[i].y+p[i+1].y)/2;
+        ctx.quadraticCurveTo(p[i].x,p[i].y,mx,my);
+      }
+      ctx.lineTo(p[p.length-1].x,p[p.length-1].y);
+    }
     if(dash)ctx.setLineDash(dash);
     ctx.strokeStyle=stroke;
     ctx.lineWidth=lw||1;
@@ -1572,28 +1622,66 @@ a{color:inherit; text-decoration:none}
     scaleText.textContent=best+" km";
   }
 
-  /* 屏幕空间轻度防重叠：返回视觉坐标数组，保证标记互不遮挡 */
-  function separate(items,minDist){
-    var res=items.map(function(el){
+  /* 2D 包围盒防重叠（圆形 + 文字标签整体避让）：任意缩放下全部 7 个地点始终可见且零重叠 */
+  function separateAll(isOverview){
+    var R=W<640?(isOverview?19:22):(isOverview?21:25);
+    var gap=isOverview?25:30;
+    var res=pins.map(function(el,idx){
       var q=proj(+el.dataset.lat,+el.dataset.lng);
-      return {el:el, ox:q.x, oy:q.y, x:q.x, y:q.y};
+      var m=labelSizes[idx]||{w:80,h:22,isTop:el.classList.contains("lb-top")};
+      var topExt=m.isTop?(gap+m.h):R;
+      var botExt=m.isTop?R:(gap+m.h);
+      return {
+        el:el, ox:q.x, oy:q.y, x:q.x, y:q.y,
+        cyOff:(botExt-topExt)/2,
+        hw:Math.max(R+6,m.w/2)+7,
+        hh:(topExt+botExt)/2+4
+      };
     });
-    for(var it=0;it<16;it++){
+    function clamp(it){
+      var minX=it.hw+12, maxX=Math.max(minX,W-it.hw-12);
+      var minY=it.hh-it.cyOff+12, maxY=Math.max(minY,H-it.hh-it.cyOff-16);
+      if(it.x<minX)it.x=minX; else if(it.x>maxX)it.x=maxX;
+      if(it.y<minY)it.y=minY; else if(it.y>maxY)it.y=maxY;
+    }
+    for(var it=0;it<44;it++){
+      var hard=it>=28;
       for(var i=0;i<res.length;i++){
         for(var j=i+1;j<res.length;j++){
           var a=res[i], b=res[j];
-          var dx=b.x-a.x, dy=b.y-a.y;
-          var d=Math.sqrt(dx*dx+dy*dy)||0.01;
-          if(d<minDist){
-            var push=(minDist-d)/2;
-            var ux=dx/d, uy=dy/d;
-            a.x-=ux*push; a.y-=uy*push;
-            b.x+=ux*push; b.y+=uy*push;
+          var acy=a.y+a.cyOff, bcy=b.y+b.cyOff;
+          var dx=b.x-a.x, dy=bcy-acy;
+          var ox=(a.hw+b.hw)-Math.abs(dx);
+          var oy=(a.hh+b.hh)-Math.abs(dy);
+          if(ox>0 && oy>0){
+            if(ox<oy){
+              var sx=dx===0?((b.ox>=a.ox)?1:-1):(dx>0?1:-1);
+              a.x-=sx*ox*0.5; b.x+=sx*ox*0.5;
+            } else {
+              var sy=dy===0?((b.oy>=a.oy)?1:-1):(dy>0?1:-1);
+              a.y-=sy*oy*0.5; b.y+=sy*oy*0.5;
+            }
           }
         }
       }
+      if(!hard){
+        for(var k=0;k<res.length;k++){
+          res[k].x+=(res[k].ox-res[k].x)*0.06;
+          res[k].y+=(res[k].oy-res[k].y)*0.06;
+        }
+      }
+      for(var m=0;m<res.length;m++) clamp(res[m]);
     }
     return res;
+  }
+
+  function syncTab(city){
+    activeCity=city;
+    tabs.forEach(function(t){t.classList.toggle("is-on",t.dataset.city===city);});
+    var list=city==="all"?PTS:PTS.filter(function(p){return p.city===city;});
+    var shots=list.reduce(function(a,b){return a+b.count;},0);
+    if(h1)h1.textContent=city==="all"?("2 个城市"):city;
+    if(meta)meta.textContent=list.length+" 个地点 · "+shots+" 幅照片";
   }
 
   function render(){
@@ -1633,24 +1721,24 @@ a{color:inherit; text-decoration:none}
       }
     }
 
-    // 3. 海湾与湖泊
-    drawPoly(SEA_BAY, pal.water, pal.coast, 1.1);
-    drawPoly(CHONGMING, pal.land, pal.coast, 1.0);
-    drawPoly(TAIHU, pal.water, pal.coast, 0.9);
-    drawPoly(DIANSHAN, pal.water, pal.coast, 0.7);
-    drawPoly(WEST_LAKE, pal.water, pal.coast, 0.95);
+    // 3. 海湾与湖泊（平滑曲线轮廓）
+    drawSmoothPoly(SEA_BAY, pal.water, pal.coast, 1.1, true);
+    drawSmoothPoly(CHONGMING, pal.land, pal.coast, 1.0, false);
+    drawSmoothPoly(TAIHU, pal.water, pal.coast, 0.9, false);
+    drawSmoothPoly(DIANSHAN, pal.water, pal.coast, 0.7, false);
+    drawSmoothPoly(WEST_LAKE, pal.water, pal.coast, 0.95, false);
 
-    // 4. 河流
+    // 4. 河流（平滑曲线）
     var rScale=Math.max(1, Math.min(2.6, (state.zoom-7)*0.55));
-    drawLine(QIANTANG, pal.river, 4.5*rScale);
-    drawLine(QIANTANG, pal.coast, 0.7);
-    drawLine(HUANGPU, pal.river, 3.2*rScale);
-    drawLine(HUANGPU, pal.coast, 0.6);
-    drawLine(SUZHOU_CK, pal.river, 1.8*rScale);
-    drawLine(GRAND_CANAL, pal.river, 1.6*rScale);
+    drawSmoothLine(QIANTANG, pal.river, 4.5*rScale);
+    drawSmoothLine(QIANTANG, pal.coast, 0.7);
+    drawSmoothLine(HUANGPU, pal.river, 3.2*rScale);
+    drawSmoothLine(HUANGPU, pal.coast, 0.6);
+    drawSmoothLine(SUZHOU_CK, pal.river, 1.8*rScale);
+    drawSmoothLine(GRAND_CANAL, pal.river, 1.6*rScale);
 
     // 5. 沪杭细虚线轨迹
-    drawLine(RAIL_HZ_SH, pal.rail, 1.1, [4,6]);
+    drawSmoothLine(RAIL_HZ_SH, pal.rail, 1.1, [4,6]);
 
     // 6. 地理标注
     LABELS.forEach(function(lb){
@@ -1673,40 +1761,32 @@ a{color:inherit; text-decoration:none}
     ctx.fillRect(0,0,W,H);
     drawCompass(pal.compass);
 
-    // 8. 定位 DOM 标记 & 城市聚合
-    var showCluster=state.zoom<9.6 && activeCity==="all";
-    if(hint)hint.textContent=showCluster?"点击城市圆点展开 · 滚轮缩放":"拖动浏览 · 点击照片圆点进入";
-
-    if(showCluster){
-      pins.forEach(function(p){p.style.display="none";});
-      var clPos=separate(clusters, 110);
-      clPos.forEach(function(it){
-        it.el.style.display="block";
-        it.el.style.left=it.x.toFixed(1)+"px";
-        it.el.style.top=it.y.toFixed(1)+"px";
-      });
-    } else {
-      clusters.forEach(function(c){c.style.display="none";});
-      var vis=pins.filter(function(p){return activeCity==="all" || p.dataset.city===activeCity;});
-      pins.forEach(function(p){ if(vis.indexOf(p)<0) p.style.display="none"; });
-      var pPos=separate(vis, 84);
-      // 若标签因避让产生了位移，画一条极细古铜引线指向真实坐标
-      pPos.forEach(function(it){
-        var dist=Math.hypot(it.x-it.ox, it.y-it.oy);
-        if(dist>8){
-          ctx.save();
-          ctx.strokeStyle=pal.anchor;
-          ctx.lineWidth=1;
-          ctx.beginPath(); ctx.moveTo(it.ox,it.oy); ctx.lineTo(it.x,it.y); ctx.stroke();
-          ctx.fillStyle=pal.anchor;
-          ctx.beginPath(); ctx.arc(it.ox,it.oy,3,0,Math.PI*2); ctx.fill();
-          ctx.restore();
-        }
-        it.el.style.display="block";
-        it.el.style.left=it.x.toFixed(1)+"px";
-        it.el.style.top=it.y.toFixed(1)+"px";
-      });
+    // 8. 所有 7 个地点始终显示，按 2D 包围盒自动避让并画古铜引线
+    var isOverview=state.zoom<9.3;
+    if(pinsEl && lastOverview!==isOverview){
+      pinsEl.classList.toggle("is-overview",isOverview);
+      lastOverview=isOverview;
+      measurePins();
     }
+    if(!labelSizes.length) measurePins();
+    if(hint)hint.textContent="滚轮缩放 · 拖动浏览 · 点击圆点看照片";
+
+    var pPos=separateAll(isOverview);
+    pPos.forEach(function(it){
+      var dist=Math.hypot(it.x-it.ox, it.y-it.oy);
+      if(dist>5){
+        ctx.save();
+        ctx.strokeStyle=pal.anchor;
+        ctx.lineWidth=1;
+        ctx.beginPath(); ctx.moveTo(it.ox,it.oy); ctx.lineTo(it.x,it.y); ctx.stroke();
+        ctx.fillStyle=pal.anchor;
+        ctx.beginPath(); ctx.arc(it.ox,it.oy,2.8,0,Math.PI*2); ctx.fill();
+        ctx.restore();
+      }
+      it.el.style.display="block";
+      it.el.style.left=it.x.toFixed(1)+"px";
+      it.el.style.top=it.y.toFixed(1)+"px";
+    });
 
     updateScale();
   }
@@ -1728,13 +1808,9 @@ a{color:inherit; text-decoration:none}
   }
 
   function setCity(city,instant){
-    activeCity=city;
-    tabs.forEach(function(t){t.classList.toggle("is-on",t.dataset.city===city);});
+    syncTab(city);
     var list=city==="all"?PTS:PTS.filter(function(p){return p.city===city;});
     var v=fitView(list);
-    var shots=list.reduce(function(a,b){return a+b.count;},0);
-    if(h1)h1.textContent=city==="all"?("2 个城市"):city;
-    if(meta)meta.textContent=list.length+" 个地点 · "+shots+" 幅照片";
     if(instant){ state=v; render(); } else flyTo(v);
   }
 
@@ -1773,6 +1849,7 @@ a{color:inherit; text-decoration:none}
     var c=invMerc(bx-(mx-W/2), by-(my-H/2), nz);
     state.lat=Math.max(29.3,Math.min(32.1,c.lat));
     state.lng=Math.max(119.2,Math.min(122.6,c.lng));
+    if(nz<9.2 && activeCity!=="all") syncTab("all");
     render();
   },{passive:false});
 
@@ -1781,10 +1858,13 @@ a{color:inherit; text-decoration:none}
   });
 
   tabs.forEach(function(t){t.addEventListener("click",function(){setCity(t.dataset.city);});});
-  clusters.forEach(function(cl){cl.addEventListener("click",function(){setCity(cl.dataset.city);});});
   var zIn=document.getElementById("z-in"), zOut=document.getElementById("z-out"), zAll=document.getElementById("z-all");
   if(zIn)zIn.addEventListener("click",function(){flyTo({lat:state.lat,lng:state.lng,zoom:Math.min(14.5,state.zoom+1)});});
-  if(zOut)zOut.addEventListener("click",function(){flyTo({lat:state.lat,lng:state.lng,zoom:Math.max(7.0,state.zoom-1)});});
+  if(zOut)zOut.addEventListener("click",function(){
+    var nz=Math.max(7.0,state.zoom-1);
+    if(nz<9.2 && activeCity!=="all") syncTab("all");
+    flyTo({lat:state.lat,lng:state.lng,zoom:nz});
+  });
   if(zAll)zAll.addEventListener("click",function(){setCity("all");});
 
   // 主题切换（纸本 / 暗房 / 自动）实时重绘底图

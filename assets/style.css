@@ -970,6 +970,14 @@ a{color:inherit; text-decoration:none}
   padding:0 5px;
   border:2px solid var(--mat-bg);
 }
+/* 地图引线（TMap 模式 SVG 叠加层） */
+.pin-leaders{
+  position:absolute; inset:0; width:100%; height:100%;
+  z-index:3; pointer-events:none;
+}
+.pin-leaders line{stroke:var(--accent); stroke-width:1; stroke-opacity:.78}
+.pin-leaders circle{fill:var(--accent); fill-opacity:.85}
+
 .pin-name{
   position:absolute;
   left:0; top:30px;
@@ -985,6 +993,21 @@ a{color:inherit; text-decoration:none}
   border:1px solid rgba(38,30,22,.14);
   border-radius:2px;
   box-shadow:0 2px 7px rgba(30,22,14,.09);
+  transition:background-color .35s var(--ease), color .35s var(--ease), border-color .35s var(--ease);
+}
+html[data-theme="dark"] .pin-name{
+  background:rgba(28,24,20,.94);
+  color:#eae2d3;
+  border-color:rgba(194,163,118,.34);
+  box-shadow:0 3px 10px rgba(0,0,0,.38);
+}
+@media (prefers-color-scheme: dark){
+  html.theme-auto .pin-name{
+    background:rgba(28,24,20,.94);
+    color:#eae2d3;
+    border-color:rgba(194,163,118,.34);
+    box-shadow:0 3px 10px rgba(0,0,0,.38);
+  }
 }
 .pin.lb-top .pin-name{top:auto; bottom:30px}
 .pin:hover{z-index:10}
@@ -992,20 +1015,11 @@ a{color:inherit; text-decoration:none}
   transform:translate(-50%,-50%) scale(1.08);
   box-shadow:0 6px 18px rgba(30,22,14,.28), 0 0 0 2px var(--accent);
 }
-/* 城市聚合圆点：双层古铜光环 */
-.pin.is-cluster .pin-dot{
-  width:68px; height:68px;
-  box-shadow:0 0 0 7px rgba(140,106,67,.12), 0 6px 18px rgba(30,22,14,.26), 0 0 0 1px rgba(140,106,67,.48);
-}
-.pin.is-cluster .pin-name{
-  top:41px;
-  font-size:13px;
-  font-weight:500;
-  padding:2px 11px;
-}
-.pin.is-cluster:hover .pin-dot{
-  box-shadow:0 0 0 11px rgba(140,106,67,.18), 0 8px 22px rgba(30,22,14,.3), 0 0 0 2px var(--accent);
-}
+/* 远景总览态：略缩小圆形与字号，7 个地点同屏更从容 */
+#pins.is-overview .pin-dot{width:42px; height:42px}
+#pins.is-overview .pin-dot i{min-width:19px; height:19px; font-size:9.5px; line-height:15px; right:-5px; bottom:-2px}
+#pins.is-overview .pin-name{font-size:11px; top:25px; padding:1px 8px}
+#pins.is-overview .pin.lb-top .pin-name{top:auto; bottom:25px}
 
 /* ---------- 关于页 ---------- */
 .about-head{padding-top:68px; padding-bottom:28px; max-width:42em}
@@ -1153,8 +1167,9 @@ a{color:inherit; text-decoration:none}
   .pin-dot{width:44px; height:44px}
   .pin-name{font-size:11px; top:26px}
   .pin.lb-top .pin-name{bottom:26px}
-  .pin.is-cluster .pin-dot{width:56px; height:56px}
-  .pin.is-cluster .pin-name{top:35px; font-size:12px}
+  #pins.is-overview .pin-dot{width:38px; height:38px}
+  #pins.is-overview .pin-name{font-size:10px; top:23px; padding:1px 6px}
+  #pins.is-overview .pin.lb-top .pin-name{top:auto; bottom:23px}
   .map-zoom{right:14px; bottom:44px}
   .map-hint{right:14px; bottom:14px; font-size:9px}
   .map-scale{left:14px; bottom:16px}

@@ -654,7 +654,7 @@ def page_map(site, series, pts, cjk=None):
     base = ""
     n_shot = sum(p["count"] for p in pts)
 
-    # 按城市汇总（保持出现顺序）
+    # 按城市汇总（保持出现顺序，仅用于顶部视角切换标签）
     cities = []
     city_map = {}
     for p in pts:
@@ -665,23 +665,6 @@ def page_map(site, series, pts, cjk=None):
             cities.append(city_map[c])
         city_map[c]["pins"].append(p)
     n_city = len(cities)
-
-    clusters = []
-    for cm in cities:
-        cpins = cm["pins"]
-        clat = sum(x["lat"] for x in cpins) / len(cpins)
-        clng = sum(x["lng"] for x in cpins) / len(cpins)
-        ccount = sum(x["count"] for x in cpins)
-        # 优先挑有特色或张数最多的封面
-        ccover = max(cpins, key=lambda x: x["count"])["uri"]
-        clusters.append({
-            "city": cm["name"],
-            "lat": clat,
-            "lng": clng,
-            "places": len(cpins),
-            "count": ccount,
-            "uri": ccover,
-        })
 
     def one(p):
         cls = "pin lb-top" if p.get("label_top") else "pin"
@@ -694,18 +677,7 @@ def page_map(site, series, pts, cjk=None):
         ) % (cls, esc(p["city"]), p["lat"], p["lng"], p["href"], esc(tip),
              p["uri"], p["count"], esc(p["name"]))
 
-    def one_cluster(cl):
-        tip = f'{cl["city"]} · {cl["places"]} 处 · {cl["count"]} 幅'
-        return (
-            '  <button type="button" class="pin is-cluster" data-kind="cluster" data-city="%s" data-lat="%.6f" data-lng="%.6f" title="%s">\n'
-            '    <span class="pin-dot"><img src="%s" alt=""><i>%d</i></span>\n'
-            '    <span class="pin-name">%s · %d 处</span>\n'
-            '  </button>'
-        ) % (esc(cl["city"]), cl["lat"], cl["lng"], esc(tip),
-             cl["uri"], cl["count"], esc(cl["city"]), cl["places"])
-
     pin_html = "\n".join(one(p) for p in pts)
-    cluster_html = "\n".join(one_cluster(cl) for cl in clusters)
 
     tabs_html = [f'<button type="button" class="map-tab is-on" data-city="all">全部 <span>{len(pts)}</span></button>']
     for cm in cities:
@@ -733,20 +705,32 @@ def page_map(site, series, pts, cjk=None):
                        f'地图 — {site["brand"]}', f'{n_city} 个城市 · {len(pts)} 个地点', "", cjk, "map")
 
     if key:
-        map_canvas_html = '<div id="map"></div>'
+        map_canvas_html = '<div id="map"></div><svg id="pin-leaders" class="pin-leaders" aria-hidden="true"></svg>'
         engine_js = f"""<script src="https://map.qq.com/api/gljs?v=1.exp&key={key}"></script>
 <script>
 (function(){{
   var PTS={pts_json};
   var mapEl=document.getElementById("map");
+  var pinsEl=document.getElementById("pins");
+  var leadersSvg=document.getElementById("pin-leaders");
   document.body.classList.add("tmap-active");
   var h1=document.getElementById("map-title");
   var meta=document.getElementById("map-meta");
   var hint=document.getElementById("map-hint");
   var pins=[].slice.call(document.querySelectorAll(".pin[data-kind='place']"));
-  var clusters=[].slice.call(document.querySelectorAll(".pin[data-kind='cluster']"));
   var tabs=[].slice.call(document.querySelectorAll(".map-tab"));
   var activeCity="all";
+  var labelSizes=[];
+
+  function measurePins(){{
+    labelSizes=pins.map(function(el){{
+      var nm=el.querySelector(".pin-name");
+      var w=nm?nm.offsetWidth:0, h=nm?nm.offsetHeight:0;
+      if(!w){{ var t=nm?nm.textContent:""; w=t.length*12+20; h=22; }}
+      return {{w:w,h:h,isTop:el.classList.contains("lb-top")}};
+    }});
+  }}
+  if(document.fonts && document.fonts.ready) document.fonts.ready.then(measurePins);
 
   function boundsOf(list){{
     var la=list.map(function(p){{return p.lat;}}), ln=list.map(function(p){{return p.lng;}});
@@ -758,7 +742,10 @@ def page_map(site, series, pts, cjk=None):
     var dlat=Math.max(b.n1-b.n0,0.012), dlng=Math.max(b.e1-b.e0,0.015);
     var zx=Math.log2(360*w/(256*dlng*2.3));
     var zy=Math.log2(360*h/(256*dlat*2.6));
-    return {{lat:(b.n0+b.n1)/2,lng:(b.e0+b.e1)/2,zoom:Math.max(6.5,Math.min(14.5,Math.min(zx,zy)))}};
+    var z=Math.max(6.5,Math.min(14.5,Math.min(zx,zy)));
+    var lng=(b.e0+b.e1)/2;
+    if(w>700) lng-=dlng*0.14;
+    return {{lat:(b.n0+b.n1)/2,lng:lng,zoom:z}};
   }}
   var v0=fitView(PTS);
   var map=new TMap.Map("map",{{center:new TMap.LatLng(v0.lat,v0.lng),zoom:v0.zoom,pitch:0,rotation:0,baseMap:{{type:"vector"}}}});
@@ -770,39 +757,109 @@ def page_map(site, series, pts, cjk=None):
     var py=function(v){{var s=Math.sin(v*Math.PI/180);return (0.5-Math.log((1+s)/(1-s))/(4*Math.PI))*world;}};
     return {{x:px(lng)-px(c.lng)+mapEl.clientWidth/2, y:py(lat)-py(c.lat)+mapEl.clientHeight/2}};
   }}
-  function setCity(city){{
+
+  function separateAll(isOverview,W,H){{
+    var R=W<640?(isOverview?19:22):(isOverview?21:25);
+    var gap=isOverview?25:30;
+    var res=pins.map(function(el,idx){{
+      var q=project(+el.dataset.lat,+el.dataset.lng);
+      var m=labelSizes[idx]||{{w:80,h:22,isTop:el.classList.contains("lb-top")}};
+      var topExt=m.isTop?(gap+m.h):R;
+      var botExt=m.isTop?R:(gap+m.h);
+      return {{
+        el:el, ox:q.x, oy:q.y, x:q.x, y:q.y,
+        cyOff:(botExt-topExt)/2,
+        hw:Math.max(R+6,m.w/2)+7,
+        hh:(topExt+botExt)/2+4
+      }};
+    }});
+    function clamp(it){{
+      var minX=it.hw+12, maxX=Math.max(minX,W-it.hw-12);
+      var minY=it.hh-it.cyOff+12, maxY=Math.max(minY,H-it.hh-it.cyOff-16);
+      if(it.x<minX)it.x=minX; else if(it.x>maxX)it.x=maxX;
+      if(it.y<minY)it.y=minY; else if(it.y>maxY)it.y=maxY;
+    }}
+    for(var it=0;it<44;it++){{
+      var hard=it>=28;
+      for(var i=0;i<res.length;i++){{
+        for(var j=i+1;j<res.length;j++){{
+          var a=res[i], b=res[j];
+          var acy=a.y+a.cyOff, bcy=b.y+b.cyOff;
+          var dx=b.x-a.x, dy=bcy-acy;
+          var ox=(a.hw+b.hw)-Math.abs(dx);
+          var oy=(a.hh+b.hh)-Math.abs(dy);
+          if(ox>0 && oy>0){{
+            if(ox<oy){{
+              var sx=dx===0?((b.ox>=a.ox)?1:-1):(dx>0?1:-1);
+              a.x-=sx*ox*0.5; b.x+=sx*ox*0.5;
+            }} else {{
+              var sy=dy===0?((b.oy>=a.oy)?1:-1):(dy>0?1:-1);
+              a.y-=sy*oy*0.5; b.y+=sy*oy*0.5;
+            }}
+          }}
+        }}
+      }}
+      if(!hard){{
+        for(var k=0;k<res.length;k++){{
+          res[k].x+=(res[k].ox-res[k].x)*0.06;
+          res[k].y+=(res[k].oy-res[k].y)*0.06;
+        }}
+      }}
+      for(var m=0;m<res.length;m++) clamp(res[m]);
+    }}
+    return res;
+  }}
+
+  function syncTab(city){{
     activeCity=city;
     tabs.forEach(function(t){{t.classList.toggle("is-on",t.dataset.city===city);}});
     var list=city==="all"?PTS:PTS.filter(function(p){{return p.city===city;}});
-    var v=fitView(list);
-    map.easeTo({{center:new TMap.LatLng(v.lat,v.lng),zoom:v.zoom}},{{duration:500}});
     var shots=list.reduce(function(a,b){{return a+b.count;}},0);
     if(h1)h1.textContent=city==="all"?("{n_city} 个城市"):city;
     if(meta)meta.textContent=list.length+" 个地点 · "+shots+" 幅照片";
   }}
+  function setCity(city){{
+    syncTab(city);
+    var list=city==="all"?PTS:PTS.filter(function(p){{return p.city===city;}});
+    var v=fitView(list);
+    map.easeTo({{center:new TMap.LatLng(v.lat,v.lng),zoom:v.zoom}},{{duration:500}});
+  }}
   tabs.forEach(function(t){{t.addEventListener("click",function(){{setCity(t.dataset.city);}});}});
-  clusters.forEach(function(cl){{cl.addEventListener("click",function(){{setCity(cl.dataset.city);}});}});
   var zIn=document.getElementById("z-in"), zOut=document.getElementById("z-out"), zAll=document.getElementById("z-all");
   if(zIn)zIn.addEventListener("click",function(){{map.easeTo({{zoom:Math.min(17,map.getZoom()+1)}},{{duration:250}});}});
   if(zOut)zOut.addEventListener("click",function(){{map.easeTo({{zoom:Math.max(4,map.getZoom()-1)}},{{duration:250}});}});
   if(zAll)zAll.addEventListener("click",function(){{setCity("all");}});
 
+  var lastOverview=null;
   function tick(){{
-    var z=map.getZoom();
-    var showCluster=z<9.6 && activeCity==="all";
-    if(hint)hint.textContent=showCluster?"点击城市展开 · 滚轮缩放":"拖动浏览 · 点击圆点看照片";
-    clusters.forEach(function(c){{
-      var q=project(+c.dataset.lat,+c.dataset.lng);
-      c.style.display=showCluster?"block":"none";
-      c.style.left=q.x+"px"; c.style.top=q.y+"px";
+    var z=map.getZoom(), W=mapEl.clientWidth||window.innerWidth, H=mapEl.clientHeight||window.innerHeight;
+    if(z<9.2 && activeCity!=="all") syncTab("all");
+    var isOverview=z<9.3;
+    if(pinsEl && lastOverview!==isOverview){{
+      pinsEl.classList.toggle("is-overview",isOverview);
+      lastOverview=isOverview;
+      measurePins();
+    }}
+    if(!labelSizes.length) measurePins();
+    if(hint)hint.textContent="滚轮缩放 · 拖动浏览 · 点击圆点看照片";
+    var pos=separateAll(isOverview,W,H);
+    var lines="";
+    pos.forEach(function(it){{
+      it.el.style.display="block";
+      it.el.style.left=it.x.toFixed(1)+"px";
+      it.el.style.top=it.y.toFixed(1)+"px";
+      if(Math.hypot(it.x-it.ox,it.y-it.oy)>5){{
+        lines+='<line x1="'+it.ox.toFixed(1)+'" y1="'+it.oy.toFixed(1)+'" x2="'+it.x.toFixed(1)+'" y2="'+it.y.toFixed(1)+'"/>'
+          +'<circle cx="'+it.ox.toFixed(1)+'" cy="'+it.oy.toFixed(1)+'" r="2.8"/>';
+      }}
     }});
-    pins.forEach(function(p){{
-      var q=project(+p.dataset.lat,+p.dataset.lng);
-      p.style.display=showCluster?"none":"block";
-      p.style.left=q.x+"px"; p.style.top=q.y+"px";
-    }});
+    if(leadersSvg){{
+      leadersSvg.setAttribute("viewBox","0 0 "+W+" "+H);
+      leadersSvg.innerHTML=lines;
+    }}
     requestAnimationFrame(tick);
   }}
+  window.addEventListener("resize",measurePins);
   tick();
 }})();
 </script>"""
@@ -814,13 +871,13 @@ def page_map(site, series, pts, cjk=None):
   var mapEl=document.getElementById("map");
   var canvas=document.getElementById("atlas");
   var ctx=canvas.getContext("2d");
+  var pinsEl=document.getElementById("pins");
   var h1=document.getElementById("map-title");
   var meta=document.getElementById("map-meta");
   var hint=document.getElementById("map-hint");
   var scaleText=document.getElementById("scale-text");
   var scaleBar=document.getElementById("scale-bar");
   var pins=[].slice.call(document.querySelectorAll(".pin[data-kind='place']"));
-  var clusters=[].slice.call(document.querySelectorAll(".pin[data-kind='cluster']"));
   var tabs=[].slice.call(document.querySelectorAll(".map-tab"));
 
   /* ---------- 矢量地理数据（长三角 · 沪杭区域，GCJ-02 近似轮廓） ---------- */
@@ -880,16 +937,16 @@ def page_map(site, series, pts, cjk=None):
     {{text:"崇 明 岛",lat:31.65,lng:121.50,min:6.5,max:10.6,size:11,ls:.18,kind:"sub"}},
     {{text:"嘉  兴",lat:30.75,lng:120.76,min:6.8,max:10.3,size:11,ls:.2,kind:"sub"}},
     {{text:"苏  州",lat:31.30,lng:120.61,min:6.8,max:10.2,size:11,ls:.2,kind:"sub"}},
-    {{text:"杭  州",lat:30.34,lng:120.12,min:6,max:10.2,size:16,ls:.34,kind:"city"}},
-    {{text:"上  海",lat:31.31,lng:121.43,min:6,max:10.2,size:16,ls:.34,kind:"city"}},
-    {{text:"钱 塘 江",lat:30.228,lng:120.238,min:9.4,max:16,size:12,ls:.24,kind:"water",italic:true}},
+    {{text:"杭  州",lat:30.39,lng:120.06,min:6,max:10.2,size:16,ls:.34,kind:"city"}},
+    {{text:"上  海",lat:31.39,lng:121.45,min:6,max:10.2,size:16,ls:.34,kind:"city"}},
+    {{text:"钱 塘 江",lat:30.258,lng:120.285,min:9.4,max:16,size:12,ls:.24,kind:"water",italic:true}},
     {{text:"西 湖",lat:30.242,lng:120.145,min:9.4,max:16,size:11.5,ls:.16,kind:"water",italic:true}},
-    {{text:"滨 江 区",lat:30.180,lng:120.205,min:10.2,max:15,size:12,ls:.24,kind:"sub"}},
+    {{text:"滨 江 区",lat:30.168,lng:120.235,min:10.2,max:15,size:12,ls:.24,kind:"sub"}},
     {{text:"余 杭 · 仓 前",lat:30.292,lng:120.032,min:10.2,max:15,size:11,ls:.18,kind:"sub"}},
     {{text:"西 湖 区",lat:30.258,lng:120.095,min:10.4,max:15,size:11,ls:.2,kind:"sub"}},
     {{text:"黄 浦 江",lat:31.158,lng:121.490,min:9.4,max:16,size:12,ls:.22,kind:"water",italic:true}},
     {{text:"苏 州 河",lat:31.236,lng:121.280,min:10.0,max:16,size:10.5,ls:.14,kind:"water",italic:true}},
-    {{text:"徐 汇 · 衡 复",lat:31.186,lng:121.425,min:10.1,max:15,size:11,ls:.16,kind:"sub"}},
+    {{text:"徐 汇 · 衡 复",lat:31.168,lng:121.395,min:10.1,max:15,size:11,ls:.16,kind:"sub"}},
     {{text:"浦 东",lat:31.215,lng:121.575,min:9.8,max:15,size:12,ls:.22,kind:"sub"}},
     {{text:"嘉 定",lat:31.345,lng:121.230,min:9.6,max:15,size:11.5,ls:.2,kind:"sub"}},
     {{text:"奉 贤",lat:30.895,lng:121.485,min:9.4,max:15,size:11.5,ls:.2,kind:"sub"}}
@@ -911,7 +968,7 @@ def page_map(site, series, pts, cjk=None):
         city:"#eae2d3",
         sub:"rgba(234,226,211,.42)",
         waterTxt:"rgba(162,182,174,.52)",
-        anchor:"rgba(194,163,118,.68)",
+        anchor:"rgba(194,163,118,.78)",
         compass:"rgba(194,163,118,.62)",
         vignette:"rgba(0,0,0,.35)"
       }};
@@ -927,7 +984,7 @@ def page_map(site, series, pts, cjk=None):
       city:"#2b241c",
       sub:"rgba(76,65,52,.48)",
       waterTxt:"rgba(92,108,102,.68)",
-      anchor:"rgba(140,106,67,.72)",
+      anchor:"rgba(140,106,67,.78)",
       compass:"rgba(140,106,67,.68)",
       vignette:"rgba(84,64,42,.10)"
     }};
@@ -949,7 +1006,18 @@ def page_map(site, series, pts, cjk=None):
 
   var W=0,H=0,DPR=1;
   var state={{lat:30.72,lng:120.82,zoom:8.2}};
-  var target=null, animId=0, activeCity="all";
+  var animId=0, activeCity="all";
+  var labelSizes=[], lastOverview=null;
+
+  function measurePins(){{
+    labelSizes=pins.map(function(el){{
+      var nm=el.querySelector(".pin-name");
+      var w=nm?nm.offsetWidth:0, h=nm?nm.offsetHeight:0;
+      if(!w){{ var t=nm?nm.textContent:""; w=t.length*12+20; h=22; }}
+      return {{w:w,h:h,isTop:el.classList.contains("lb-top")}};
+    }});
+  }}
+  if(document.fonts && document.fonts.ready) document.fonts.ready.then(function(){{ measurePins(); render(); }});
 
   function proj(lat,lng){{
     var cx=mercX(state.lng,state.zoom), cy=mercY(state.lat,state.zoom);
@@ -967,7 +1035,14 @@ def page_map(site, series, pts, cjk=None):
     var dy=Math.max(mercY(n0,0)-mercY(n1,0), 0.025);
     var z=Math.min(Math.log2(wSpan/dx), Math.log2(hSpan/dy));
     if(list.length<=3 && list[0] && list[0].city==="杭州") z=Math.min(z, 11.4);
-    return {{lat:lat, lng:lng, zoom:Math.max(7.2, Math.min(12.2, z))}};
+    var zoom=Math.max(7.2, Math.min(12.2, z));
+    // 桌面端将画面略向右偏，避开左上角信息面板（避免海创园被卡片遮挡）
+    if(W>700){{
+      var shiftPx=56;
+      var cx=mercX(lng,zoom)-shiftPx;
+      lng=invMerc(cx,mercY(lat,zoom),zoom).lng;
+    }}
+    return {{lat:lat, lng:lng, zoom:zoom}};
   }}
 
   function resize(){{
@@ -978,26 +1053,51 @@ def page_map(site, series, pts, cjk=None):
     canvas.height=Math.round(H*DPR);
     canvas.style.width=W+"px";
     canvas.style.height=H+"px";
+    measurePins();
     render();
   }}
 
-  function drawPoly(coords,fill,stroke,lw){{
+  /* 平滑曲线绘制：让湖泊、岛屿、海岸线与河流呈手绘古地图弧度 */
+  function drawSmoothPoly(coords,fill,stroke,lw,keepEnds){{
+    if(coords.length<3)return;
+    var p=coords.map(function(pt){{return proj(pt[0],pt[1]);}});
+    var n=p.length;
     ctx.beginPath();
-    coords.forEach(function(pt,i){{
-      var q=proj(pt[0],pt[1]);
-      if(i===0)ctx.moveTo(q.x,q.y); else ctx.lineTo(q.x,q.y);
-    }});
+    if(keepEnds){{
+      ctx.moveTo(p[0].x,p[0].y);
+      ctx.lineTo(p[1].x,p[1].y);
+      for(var i=1;i<n-2;i++){{
+        var mx=(p[i].x+p[i+1].x)/2, my=(p[i].y+p[i+1].y)/2;
+        ctx.quadraticCurveTo(p[i].x,p[i].y,mx,my);
+      }}
+      ctx.lineTo(p[n-1].x,p[n-1].y);
+    }} else {{
+      var mx0=(p[n-1].x+p[0].x)/2, my0=(p[n-1].y+p[0].y)/2;
+      ctx.moveTo(mx0,my0);
+      for(var j=0;j<n;j++){{
+        var nx=(p[j].x+p[(j+1)%n].x)/2, ny=(p[j].y+p[(j+1)%n].y)/2;
+        ctx.quadraticCurveTo(p[j].x,p[j].y,nx,ny);
+      }}
+    }}
     ctx.closePath();
     if(fill){{ctx.fillStyle=fill; ctx.fill();}}
     if(stroke){{ctx.strokeStyle=stroke; ctx.lineWidth=lw||1; ctx.stroke();}}
   }}
-  function drawLine(coords,stroke,lw,dash){{
+  function drawSmoothLine(coords,stroke,lw,dash){{
+    if(coords.length<2)return;
+    var p=coords.map(function(pt){{return proj(pt[0],pt[1]);}});
     ctx.save();
     ctx.beginPath();
-    coords.forEach(function(pt,i){{
-      var q=proj(pt[0],pt[1]);
-      if(i===0)ctx.moveTo(q.x,q.y); else ctx.lineTo(q.x,q.y);
-    }});
+    ctx.moveTo(p[0].x,p[0].y);
+    if(p.length===2){{
+      ctx.lineTo(p[1].x,p[1].y);
+    }} else {{
+      for(var i=1;i<p.length-1;i++){{
+        var mx=(p[i].x+p[i+1].x)/2, my=(p[i].y+p[i+1].y)/2;
+        ctx.quadraticCurveTo(p[i].x,p[i].y,mx,my);
+      }}
+      ctx.lineTo(p[p.length-1].x,p[p.length-1].y);
+    }}
     if(dash)ctx.setLineDash(dash);
     ctx.strokeStyle=stroke;
     ctx.lineWidth=lw||1;
@@ -1045,28 +1145,66 @@ def page_map(site, series, pts, cjk=None):
     scaleText.textContent=best+" km";
   }}
 
-  /* 屏幕空间轻度防重叠：返回视觉坐标数组，保证标记互不遮挡 */
-  function separate(items,minDist){{
-    var res=items.map(function(el){{
+  /* 2D 包围盒防重叠（圆形 + 文字标签整体避让）：任意缩放下全部 7 个地点始终可见且零重叠 */
+  function separateAll(isOverview){{
+    var R=W<640?(isOverview?19:22):(isOverview?21:25);
+    var gap=isOverview?25:30;
+    var res=pins.map(function(el,idx){{
       var q=proj(+el.dataset.lat,+el.dataset.lng);
-      return {{el:el, ox:q.x, oy:q.y, x:q.x, y:q.y}};
+      var m=labelSizes[idx]||{{w:80,h:22,isTop:el.classList.contains("lb-top")}};
+      var topExt=m.isTop?(gap+m.h):R;
+      var botExt=m.isTop?R:(gap+m.h);
+      return {{
+        el:el, ox:q.x, oy:q.y, x:q.x, y:q.y,
+        cyOff:(botExt-topExt)/2,
+        hw:Math.max(R+6,m.w/2)+7,
+        hh:(topExt+botExt)/2+4
+      }};
     }});
-    for(var it=0;it<16;it++){{
+    function clamp(it){{
+      var minX=it.hw+12, maxX=Math.max(minX,W-it.hw-12);
+      var minY=it.hh-it.cyOff+12, maxY=Math.max(minY,H-it.hh-it.cyOff-16);
+      if(it.x<minX)it.x=minX; else if(it.x>maxX)it.x=maxX;
+      if(it.y<minY)it.y=minY; else if(it.y>maxY)it.y=maxY;
+    }}
+    for(var it=0;it<44;it++){{
+      var hard=it>=28;
       for(var i=0;i<res.length;i++){{
         for(var j=i+1;j<res.length;j++){{
           var a=res[i], b=res[j];
-          var dx=b.x-a.x, dy=b.y-a.y;
-          var d=Math.sqrt(dx*dx+dy*dy)||0.01;
-          if(d<minDist){{
-            var push=(minDist-d)/2;
-            var ux=dx/d, uy=dy/d;
-            a.x-=ux*push; a.y-=uy*push;
-            b.x+=ux*push; b.y+=uy*push;
+          var acy=a.y+a.cyOff, bcy=b.y+b.cyOff;
+          var dx=b.x-a.x, dy=bcy-acy;
+          var ox=(a.hw+b.hw)-Math.abs(dx);
+          var oy=(a.hh+b.hh)-Math.abs(dy);
+          if(ox>0 && oy>0){{
+            if(ox<oy){{
+              var sx=dx===0?((b.ox>=a.ox)?1:-1):(dx>0?1:-1);
+              a.x-=sx*ox*0.5; b.x+=sx*ox*0.5;
+            }} else {{
+              var sy=dy===0?((b.oy>=a.oy)?1:-1):(dy>0?1:-1);
+              a.y-=sy*oy*0.5; b.y+=sy*oy*0.5;
+            }}
           }}
         }}
       }}
+      if(!hard){{
+        for(var k=0;k<res.length;k++){{
+          res[k].x+=(res[k].ox-res[k].x)*0.06;
+          res[k].y+=(res[k].oy-res[k].y)*0.06;
+        }}
+      }}
+      for(var m=0;m<res.length;m++) clamp(res[m]);
     }}
     return res;
+  }}
+
+  function syncTab(city){{
+    activeCity=city;
+    tabs.forEach(function(t){{t.classList.toggle("is-on",t.dataset.city===city);}});
+    var list=city==="all"?PTS:PTS.filter(function(p){{return p.city===city;}});
+    var shots=list.reduce(function(a,b){{return a+b.count;}},0);
+    if(h1)h1.textContent=city==="all"?("{n_city} 个城市"):city;
+    if(meta)meta.textContent=list.length+" 个地点 · "+shots+" 幅照片";
   }}
 
   function render(){{
@@ -1106,24 +1244,24 @@ def page_map(site, series, pts, cjk=None):
       }}
     }}
 
-    // 3. 海湾与湖泊
-    drawPoly(SEA_BAY, pal.water, pal.coast, 1.1);
-    drawPoly(CHONGMING, pal.land, pal.coast, 1.0);
-    drawPoly(TAIHU, pal.water, pal.coast, 0.9);
-    drawPoly(DIANSHAN, pal.water, pal.coast, 0.7);
-    drawPoly(WEST_LAKE, pal.water, pal.coast, 0.95);
+    // 3. 海湾与湖泊（平滑曲线轮廓）
+    drawSmoothPoly(SEA_BAY, pal.water, pal.coast, 1.1, true);
+    drawSmoothPoly(CHONGMING, pal.land, pal.coast, 1.0, false);
+    drawSmoothPoly(TAIHU, pal.water, pal.coast, 0.9, false);
+    drawSmoothPoly(DIANSHAN, pal.water, pal.coast, 0.7, false);
+    drawSmoothPoly(WEST_LAKE, pal.water, pal.coast, 0.95, false);
 
-    // 4. 河流
+    // 4. 河流（平滑曲线）
     var rScale=Math.max(1, Math.min(2.6, (state.zoom-7)*0.55));
-    drawLine(QIANTANG, pal.river, 4.5*rScale);
-    drawLine(QIANTANG, pal.coast, 0.7);
-    drawLine(HUANGPU, pal.river, 3.2*rScale);
-    drawLine(HUANGPU, pal.coast, 0.6);
-    drawLine(SUZHOU_CK, pal.river, 1.8*rScale);
-    drawLine(GRAND_CANAL, pal.river, 1.6*rScale);
+    drawSmoothLine(QIANTANG, pal.river, 4.5*rScale);
+    drawSmoothLine(QIANTANG, pal.coast, 0.7);
+    drawSmoothLine(HUANGPU, pal.river, 3.2*rScale);
+    drawSmoothLine(HUANGPU, pal.coast, 0.6);
+    drawSmoothLine(SUZHOU_CK, pal.river, 1.8*rScale);
+    drawSmoothLine(GRAND_CANAL, pal.river, 1.6*rScale);
 
     // 5. 沪杭细虚线轨迹
-    drawLine(RAIL_HZ_SH, pal.rail, 1.1, [4,6]);
+    drawSmoothLine(RAIL_HZ_SH, pal.rail, 1.1, [4,6]);
 
     // 6. 地理标注
     LABELS.forEach(function(lb){{
@@ -1146,40 +1284,32 @@ def page_map(site, series, pts, cjk=None):
     ctx.fillRect(0,0,W,H);
     drawCompass(pal.compass);
 
-    // 8. 定位 DOM 标记 & 城市聚合
-    var showCluster=state.zoom<9.6 && activeCity==="all";
-    if(hint)hint.textContent=showCluster?"点击城市圆点展开 · 滚轮缩放":"拖动浏览 · 点击照片圆点进入";
-
-    if(showCluster){{
-      pins.forEach(function(p){{p.style.display="none";}});
-      var clPos=separate(clusters, 110);
-      clPos.forEach(function(it){{
-        it.el.style.display="block";
-        it.el.style.left=it.x.toFixed(1)+"px";
-        it.el.style.top=it.y.toFixed(1)+"px";
-      }});
-    }} else {{
-      clusters.forEach(function(c){{c.style.display="none";}});
-      var vis=pins.filter(function(p){{return activeCity==="all" || p.dataset.city===activeCity;}});
-      pins.forEach(function(p){{ if(vis.indexOf(p)<0) p.style.display="none"; }});
-      var pPos=separate(vis, 84);
-      // 若标签因避让产生了位移，画一条极细古铜引线指向真实坐标
-      pPos.forEach(function(it){{
-        var dist=Math.hypot(it.x-it.ox, it.y-it.oy);
-        if(dist>8){{
-          ctx.save();
-          ctx.strokeStyle=pal.anchor;
-          ctx.lineWidth=1;
-          ctx.beginPath(); ctx.moveTo(it.ox,it.oy); ctx.lineTo(it.x,it.y); ctx.stroke();
-          ctx.fillStyle=pal.anchor;
-          ctx.beginPath(); ctx.arc(it.ox,it.oy,3,0,Math.PI*2); ctx.fill();
-          ctx.restore();
-        }}
-        it.el.style.display="block";
-        it.el.style.left=it.x.toFixed(1)+"px";
-        it.el.style.top=it.y.toFixed(1)+"px";
-      }});
+    // 8. 所有 7 个地点始终显示，按 2D 包围盒自动避让并画古铜引线
+    var isOverview=state.zoom<9.3;
+    if(pinsEl && lastOverview!==isOverview){{
+      pinsEl.classList.toggle("is-overview",isOverview);
+      lastOverview=isOverview;
+      measurePins();
     }}
+    if(!labelSizes.length) measurePins();
+    if(hint)hint.textContent="滚轮缩放 · 拖动浏览 · 点击圆点看照片";
+
+    var pPos=separateAll(isOverview);
+    pPos.forEach(function(it){{
+      var dist=Math.hypot(it.x-it.ox, it.y-it.oy);
+      if(dist>5){{
+        ctx.save();
+        ctx.strokeStyle=pal.anchor;
+        ctx.lineWidth=1;
+        ctx.beginPath(); ctx.moveTo(it.ox,it.oy); ctx.lineTo(it.x,it.y); ctx.stroke();
+        ctx.fillStyle=pal.anchor;
+        ctx.beginPath(); ctx.arc(it.ox,it.oy,2.8,0,Math.PI*2); ctx.fill();
+        ctx.restore();
+      }}
+      it.el.style.display="block";
+      it.el.style.left=it.x.toFixed(1)+"px";
+      it.el.style.top=it.y.toFixed(1)+"px";
+    }});
 
     updateScale();
   }}
@@ -1201,13 +1331,9 @@ def page_map(site, series, pts, cjk=None):
   }}
 
   function setCity(city,instant){{
-    activeCity=city;
-    tabs.forEach(function(t){{t.classList.toggle("is-on",t.dataset.city===city);}});
+    syncTab(city);
     var list=city==="all"?PTS:PTS.filter(function(p){{return p.city===city;}});
     var v=fitView(list);
-    var shots=list.reduce(function(a,b){{return a+b.count;}},0);
-    if(h1)h1.textContent=city==="all"?("{n_city} 个城市"):city;
-    if(meta)meta.textContent=list.length+" 个地点 · "+shots+" 幅照片";
     if(instant){{ state=v; render(); }} else flyTo(v);
   }}
 
@@ -1246,6 +1372,7 @@ def page_map(site, series, pts, cjk=None):
     var c=invMerc(bx-(mx-W/2), by-(my-H/2), nz);
     state.lat=Math.max(29.3,Math.min(32.1,c.lat));
     state.lng=Math.max(119.2,Math.min(122.6,c.lng));
+    if(nz<9.2 && activeCity!=="all") syncTab("all");
     render();
   }},{{passive:false}});
 
@@ -1254,10 +1381,13 @@ def page_map(site, series, pts, cjk=None):
   }});
 
   tabs.forEach(function(t){{t.addEventListener("click",function(){{setCity(t.dataset.city);}});}});
-  clusters.forEach(function(cl){{cl.addEventListener("click",function(){{setCity(cl.dataset.city);}});}});
   var zIn=document.getElementById("z-in"), zOut=document.getElementById("z-out"), zAll=document.getElementById("z-all");
   if(zIn)zIn.addEventListener("click",function(){{flyTo({{lat:state.lat,lng:state.lng,zoom:Math.min(14.5,state.zoom+1)}});}});
-  if(zOut)zOut.addEventListener("click",function(){{flyTo({{lat:state.lat,lng:state.lng,zoom:Math.max(7.0,state.zoom-1)}});}});
+  if(zOut)zOut.addEventListener("click",function(){{
+    var nz=Math.max(7.0,state.zoom-1);
+    if(nz<9.2 && activeCity!=="all") syncTab("all");
+    flyTo({{lat:state.lat,lng:state.lng,zoom:nz}});
+  }});
   if(zAll)zAll.addEventListener("click",function(){{setCity("all");}});
 
   // 主题切换（纸本 / 暗房 / 自动）实时重绘底图
@@ -1278,7 +1408,6 @@ def page_map(site, series, pts, cjk=None):
     body += f"""<main class="map-main">
   {map_canvas_html}
   <div id="pins">
-{cluster_html}
 {pin_html}
   </div>
   <div class="map-panel">
@@ -1298,7 +1427,7 @@ def page_map(site, series, pts, cjk=None):
     <button type="button" id="z-out" aria-label="缩小">−</button>
     <button type="button" id="z-all" class="z-all">全览</button>
   </div>
-  <div class="map-hint" id="map-hint">点击城市圆点展开 · 滚轮缩放</div>
+  <div class="map-hint" id="map-hint">滚轮缩放 · 拖动浏览 · 点击圆点看照片</div>
 </main>
 {engine_js}
 <script src="assets/app.js" defer></script>
