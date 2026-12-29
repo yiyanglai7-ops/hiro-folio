@@ -349,7 +349,7 @@ def collect_cjk_from_html(html_list):
     for extra in (
         "杭州湾东海太湖崇明岛嘉兴苏州杭州上海钱塘江西湖滨江区余杭仓前西湖区黄浦江苏州河徐汇衡复浦东嘉定奉贤"
         "全部人像纪念城市漫游精选印样换一组排法共卷幅重播开场双栏画册三栏印样底片索引看全部照片西西弗书店滨江天街滨江宝龙海创园"
-        "常用焦段最常用光圈快门感光度张至拍摄历程音量开关静音"
+        "常用焦段最常用光圈快门感光度张至拍摄历程音量开关静音西安钟楼张辰楠秦岭渭河明城墙黄长武南东"
     ):
         for ch in extra:
             if ord(ch) > 0x2E7F:
@@ -440,38 +440,42 @@ def nikon_z5ii_svg():
 
 
 def mini_atlas_svg(pts):
-    """首页足迹入口的迷你沪杭水系与朱红点位图"""
+    """首页足迹入口的迷你华东—西安水系与朱红点位图"""
     def xy(lat, lng):
-        x = (lng - 119.55) / (122.15 - 119.55) * 480
-        y = (31.65 - lat) / (31.65 - 29.85) * 320
+        x = (lng - 106.4) / (123.6 - 106.4) * 480
+        y = (36.4 - lat) / (36.4 - 28.0) * 320
         return x, y
 
     def poly(coords):
         return "M" + "L".join(f"{xy(a, b)[0]:.1f},{xy(a, b)[1]:.1f}" for a, b in coords)
 
-    bay = poly([
-        (31.85, 122.25), (31.85, 121.65), (31.38, 121.52), (31.24, 121.76),
-        (30.92, 121.95), (30.80, 121.48), (30.58, 121.02), (30.34, 120.54),
-        (30.29, 120.41), (30.16, 120.72), (30.22, 121.36), (29.85, 122.25),
+    sea_east = poly([
+        (37.6, 124.2), (37.6, 118.9), (37.2, 122.4), (36.1, 120.4), (34.6, 119.5),
+        (33.2, 120.8), (31.8, 121.8), (31.38, 121.52), (30.92, 121.95), (30.65, 121.2),
+        (30.29, 120.41), (30.18, 121.35), (29.7, 122.2), (27.4, 120.9), (27.4, 124.2),
     ]) + "Z"
     taihu = poly([
         (31.48, 120.14), (31.50, 120.36), (31.28, 120.50), (31.02, 120.40),
         (30.98, 120.06), (31.22, 119.93),
     ]) + "Z"
-    qiantang = poly([(29.96, 119.86), (30.15, 120.09), (30.21, 120.20), (30.31, 120.44)])
-    huangpu = poly([(31.01, 121.22), (31.02, 121.45), (31.24, 121.49), (31.38, 121.52)])
-    rail = poly([(30.29, 120.21), (30.53, 120.69), (30.76, 120.76), (31.01, 121.22), (31.19, 121.32)])
+    yellow_river = poly([(37.2, 110.7), (35.5, 110.45), (34.62, 110.28), (34.92, 113.65), (35.1, 115.2), (36.7, 117.0), (37.6, 119.0)])
+    wei_river = poly([(34.36, 107.2), (34.34, 108.2), (34.39, 108.94), (34.61, 110.28)])
+    yangtze = poly([(30.7, 111.3), (30.58, 114.3), (29.72, 116.0), (31.33, 118.35), (32.06, 118.78), (32.05, 120.1), (31.42, 121.55)])
+    qiantang = poly([(29.7, 119.4), (30.15, 120.09), (30.29, 120.41)])
+    route = poly([(34.261, 108.942), (33.3, 112.4), (32.1, 116.0), (30.8, 118.9), (30.292, 120.213), (31.23, 121.47)])
     dots = "".join(
-        f'<circle class="ma-stop" cx="{xy(p["lat"], p["lng"])[0]:.1f}" cy="{xy(p["lat"], p["lng"])[1]:.1f}" r="5.5"/>'
+        f'<circle class="ma-stop" cx="{xy(p["lat"], p["lng"])[0]:.1f}" cy="{xy(p["lat"], p["lng"])[1]:.1f}" r="5"/>'
         for p in pts
     )
     return (
         '<svg class="mini-atlas" viewBox="0 0 480 320" fill="none" aria-hidden="true">'
-        f'<path d="{bay}" fill="var(--sea)" stroke="var(--bronze)" stroke-opacity=".35" stroke-width="1"/>'
+        f'<path d="{sea_east}" fill="var(--sea)" stroke="var(--bronze)" stroke-opacity=".35" stroke-width="1"/>'
         f'<path d="{taihu}" fill="var(--sea)" stroke="var(--bronze)" stroke-opacity=".3" stroke-width="0.9"/>'
-        f'<path d="{qiantang}" stroke="var(--water-ink)" stroke-opacity=".5" stroke-width="3" stroke-linecap="round"/>'
-        f'<path d="{huangpu}" stroke="var(--water-ink)" stroke-opacity=".5" stroke-width="2.4" stroke-linecap="round"/>'
-        f'<path d="{rail}" stroke="var(--bronze)" stroke-opacity=".42" stroke-width="1.1" stroke-dasharray="4 5"/>'
+        f'<path d="{yellow_river}" stroke="var(--water-ink)" stroke-opacity=".46" stroke-width="2" stroke-linecap="round"/>'
+        f'<path d="{wei_river}" stroke="var(--water-ink)" stroke-opacity=".42" stroke-width="1.6" stroke-linecap="round"/>'
+        f'<path d="{yangtze}" stroke="var(--water-ink)" stroke-opacity=".55" stroke-width="2.4" stroke-linecap="round"/>'
+        f'<path d="{qiantang}" stroke="var(--water-ink)" stroke-opacity=".45" stroke-width="1.6" stroke-linecap="round"/>'
+        f'<path d="{route}" stroke="var(--bronze)" stroke-opacity=".52" stroke-width="1.2" stroke-dasharray="4 5"/>'
         f'{dots}'
         '</svg>'
     )
@@ -906,7 +910,7 @@ def page_index(site, series, pts):
       <div class="chapter-caption">
         <p class="chap-k">ATLAS &amp; EXIF ARCHIVE</p>
         <h2>Foot<em>prints</em></h2>
-        <p>循着杭州滨江的书店与银杏、上海的梧桐与江风，在手绘古地图上重游 {len(pts)} 处拍摄坐标，并查阅 {n_total} 幅照片的真实光学数据。</p>
+        <p>循着杭州滨江的书店与银杏、上海的梧桐与江风、西安钟楼的秋光，在手绘古地图上重游 {len(pts)} 处拍摄坐标，并查阅 {n_total} 幅照片的真实光学数据。</p>
         <span class="open-link"><span>打开足迹与档案</span>{ARROW_SVG}</span>
       </div>
     </a>
@@ -1117,39 +1121,54 @@ def page_map(site, series, pts):
   var fpPic=document.getElementById("fp-pic");
   var fpImg=document.getElementById("fp-img");
   var fpCity=document.getElementById("fp-city");
+  var fpCityEn=document.getElementById("fp-city-en");
   var fpName=document.getElementById("fp-name");
   var fpEn=document.getElementById("fp-en");
   var fpLink=document.getElementById("fp-link");
   var fpLinkText=document.getElementById("fp-link-text");
 
   var SEA_BAY=[
-    [32.25,123.00],[32.25,121.40],[31.95,121.65],[31.82,121.82],
-    [31.56,121.94],[31.38,121.52],[31.26,121.74],[31.12,121.86],
-    [30.92,121.95],[30.86,121.86],[30.82,121.62],[30.80,121.46],
-    [30.73,121.34],[30.67,121.22],[30.58,121.02],[30.48,120.86],
-    [30.40,120.71],[30.34,120.54],[30.29,120.41],[30.24,120.45],
-    [30.19,120.56],[30.16,120.72],[30.16,120.92],[30.20,121.14],
-    [30.22,121.36],[30.12,121.60],[30.00,121.85],[29.85,122.25],[29.50,123.00]
+    [38.50,127.00],[38.50,118.20],[37.90,118.90],[37.50,120.00],[37.45,121.60],[37.38,122.65],
+    [36.85,122.25],[36.15,120.45],[35.40,119.55],[34.70,119.35],[33.90,120.40],[33.00,120.88],
+    [32.10,121.55],[31.82,121.82],[31.56,121.94],[31.38,121.52],[31.26,121.74],[31.12,121.86],
+    [30.92,121.95],[30.86,121.86],[30.82,121.62],[30.80,121.46],[30.73,121.34],[30.67,121.22],
+    [30.58,121.02],[30.48,120.86],[30.40,120.71],[30.34,120.54],[30.29,120.41],[30.24,120.45],
+    [30.19,120.56],[30.16,120.72],[30.16,120.92],[30.20,121.14],[30.22,121.36],[30.12,121.60],
+    [30.00,121.85],[29.50,122.10],[28.60,121.60],[27.60,120.80],[26.00,119.80],[26.00,127.00]
   ];
   var CHONGMING=[[31.80,121.16],[31.83,121.38],[31.76,121.68],[31.62,121.88],[31.49,121.93],[31.48,121.66],[31.57,121.42],[31.66,121.22]];
   var TAIHU=[[31.49,120.14],[31.52,120.32],[31.42,120.48],[31.28,120.51],[31.10,120.46],[30.98,120.32],[30.96,120.12],[31.04,119.95],[31.18,119.92],[31.34,119.97]];
   var DIANSHAN=[[31.15,120.90],[31.17,120.99],[31.12,121.03],[31.06,120.98],[31.07,120.91]];
   var WEST_LAKE=[[30.260,120.142],[30.258,120.158],[30.249,120.163],[30.237,120.162],[30.226,120.152],[30.224,120.138],[30.233,120.129],[30.246,120.128],[30.255,120.134]];
+  var YANGTZE=[[30.7,111.3],[30.58,114.3],[29.72,116.0],[31.33,118.35],[32.06,118.78],[32.05,120.1],[31.78,121.05],[31.42,121.55]];
+  var YELLOW_RIVER=[[37.5,110.8],[35.6,110.45],[34.62,110.28],[34.78,111.2],[34.92,113.65],[35.1,115.2],[36.7,117.0],[37.75,119.15]];
+  var WEI_RIVER=[[34.36,107.2],[34.34,108.2],[34.39,108.94],[34.48,109.55],[34.61,110.28]];
+  var XIAN_WALL=[[34.274,108.920],[34.274,108.966],[34.248,108.966],[34.248,108.920]];
   var QIANTANG=[[29.96,119.86],[30.04,119.95],[30.11,120.04],[30.152,120.095],[30.178,120.124],[30.197,120.162],[30.214,120.198],[30.238,120.232],[30.268,120.285],[30.295,120.355],[30.312,120.440]];
   var HUANGPU=[[31.06,121.06],[31.01,121.20],[31.005,121.34],[31.022,121.445],[31.095,121.466],[31.168,121.464],[31.212,121.494],[31.238,121.494],[31.258,121.525],[31.305,121.552],[31.378,121.518]];
   var SUZHOU_CK=[[31.245,121.05],[31.236,121.22],[31.228,121.34],[31.230,121.41],[31.244,121.488]];
   var GRAND_CANAL=[[30.52,120.25],[30.40,120.19],[30.32,120.14],[30.265,120.155],[30.244,120.210]];
   var RAIL_HZ_SH=[[30.292,120.213],[30.43,120.43],[30.53,120.69],[30.76,120.76],[30.90,121.00],[31.01,121.22],[31.194,121.320]];
+  var ROUTE_XA_HZ=[[34.261,108.942],[33.3,112.4],[32.1,116.0],[30.8,118.9],[30.292,120.213]];
   var LABELS=[
-    {{text:"杭 州 湾",lat:30.48,lng:121.18,min:6,max:10.8,size:13,kind:"water",italic:true}},
-    {{text:"太 湖",lat:31.22,lng:120.19,min:6,max:10.6,size:12,kind:"water",italic:true}},
-    {{text:"嘉 兴",lat:30.75,lng:120.76,min:6.8,max:10.3,size:11,kind:"sub"}},
-    {{text:"苏 州",lat:31.30,lng:120.61,min:6.8,max:10.2,size:11,kind:"sub"}},
-    {{text:"杭 州",lat:30.46,lng:119.96,min:6,max:9.8,size:15,kind:"city"}},
-    {{text:"上 海",lat:31.46,lng:121.58,min:6,max:9.8,size:15,kind:"city"}},
+    {{text:"西 安",lat:35.15,lng:108.15,min:4.0,max:9.6,size:15,kind:"city"}},
+    {{text:"秦 岭",lat:33.68,lng:108.90,min:4.2,max:9.6,size:11.5,kind:"sub",italic:true}},
+    {{text:"黄 河",lat:35.35,lng:113.80,min:4.0,max:8.4,size:12,kind:"water",italic:true}},
+    {{text:"长 江",lat:31.25,lng:116.30,min:4.0,max:8.4,size:12,kind:"water",italic:true}},
+    {{text:"东 海",lat:29.40,lng:123.30,min:4.0,max:8.6,size:13,kind:"water",italic:true}},
+    {{text:"武 汉",lat:30.58,lng:114.30,min:4.0,max:7.6,size:10.5,kind:"sub"}},
+    {{text:"南 京",lat:32.06,lng:118.78,min:4.5,max:8.2,size:10.5,kind:"sub"}},
+    {{text:"杭 州 湾",lat:30.48,lng:121.18,min:7.2,max:10.8,size:13,kind:"water",italic:true}},
+    {{text:"太 湖",lat:31.22,lng:120.19,min:7.2,max:10.6,size:12,kind:"water",italic:true}},
+    {{text:"嘉 兴",lat:30.75,lng:120.76,min:7.6,max:10.3,size:11,kind:"sub"}},
+    {{text:"苏 州",lat:31.30,lng:120.61,min:7.6,max:10.2,size:11,kind:"sub"}},
+    {{text:"杭 州",lat:30.46,lng:119.96,min:7.2,max:9.8,size:15,kind:"city"}},
+    {{text:"上 海",lat:31.46,lng:121.58,min:7.2,max:9.8,size:15,kind:"city"}},
     {{text:"钱 塘 江",lat:30.258,lng:120.285,min:9.4,max:16,size:12,kind:"water",italic:true}},
     {{text:"西 湖",lat:30.242,lng:120.145,min:9.4,max:16,size:11,kind:"water",italic:true}},
-    {{text:"黄 浦 江",lat:31.158,lng:121.490,min:9.4,max:16,size:12,kind:"water",italic:true}}
+    {{text:"黄 浦 江",lat:31.158,lng:121.490,min:9.4,max:16,size:12,kind:"water",italic:true}},
+    {{text:"渭 河",lat:34.415,lng:108.94,min:9.4,max:16,size:12,kind:"water",italic:true}},
+    {{text:"明 城 墙",lat:34.281,lng:108.943,min:10.0,max:16,size:10.5,kind:"sub"}}
   ];
 
   function pal(){{
@@ -1175,8 +1194,8 @@ def page_map(site, series, pts):
     return {{lng:x/w*360-180, lat:180/Math.PI*Math.atan(0.5*(Math.exp(Math.PI-2*Math.PI*y/w)-Math.exp(-(Math.PI-2*Math.PI*y/w))))}};
   }}
 
-  var W=0,H=0,DPR=1,state={{lat:30.72,lng:120.82,zoom:8.0}},animId=0,activeCity="all";
-  var labelSizes=[],lastOv=null,chosen=0,hop=null,slideTimer=0,slideIdx=0;
+  var W=0,H=0,DPR=1,state={{lat:32.3,lng:115.2,zoom:5.2}},animId=0,activeCity="all";
+  var labelSizes=[],lastOv=null,lastWide=null,chosen=0,hop=null,slideTimer=0,slideIdx=0;
 
   function measurePins(){{
     labelSizes=pins.map(function(el){{
@@ -1193,12 +1212,13 @@ def page_map(site, series, pts):
     return {{x:mercX(lng,state.zoom)-cx+W/2,y:mercY(lat,state.zoom)-cy+H/2}};
   }}
   function fitView(list){{
+    if(list.length===1)return {{lat:list[0].lat,lng:list[0].lng,zoom:11.2}};
     var la=list.map(function(p){{return p.lat;}}),ln=list.map(function(p){{return p.lng;}});
     var n0=Math.min.apply(null,la),n1=Math.max.apply(null,la),e0=Math.min.apply(null,ln),e1=Math.max.apply(null,ln);
     var dx=Math.max(mercX(e1,0)-mercX(e0,0),0.025),dy=Math.max(mercY(n0,0)-mercY(n1,0),0.025);
-    var z=Math.min(Math.log2(Math.max(1,W*0.66)/dx),Math.log2(Math.max(1,H*0.58)/dy));
+    var z=Math.min(Math.log2(Math.max(1,W*0.72)/dx),Math.log2(Math.max(1,H*0.62)/dy));
     if(list.length<=3&&list[0]&&list[0].city==="杭州")z=Math.min(z,11.1);
-    return {{lat:(n0+n1)/2,lng:(e0+e1)/2,zoom:Math.max(7.2,Math.min(12.2,z))}};
+    return {{lat:(n0+n1)/2,lng:(e0+e1)/2,zoom:Math.max(4.4,Math.min(12.2,z))}};
   }}
   function resize(){{
     W=mapEl.clientWidth||window.innerWidth;H=mapEl.clientHeight||480;DPR=Math.min(window.devicePixelRatio||1,2);
@@ -1229,8 +1249,8 @@ def page_map(site, series, pts):
     if(dash)ctx.setLineDash(dash);
     ctx.strokeStyle=stroke;ctx.lineWidth=lw||1;ctx.lineCap="round";ctx.lineJoin="round";ctx.stroke();ctx.restore();
   }}
-  function separateAll(isOv){{
-    var R=W<640?(isOv?18:20):(isOv?20:23),gap=isOv?24:28;
+  function separateAll(isOv,isWide){{
+    var R=isWide?(W<640?15:17):(W<640?(isOv?18:20):(isOv?20:23)),gap=isWide?21:(isOv?24:28);
     var res=pins.map(function(el,idx){{
       var q=proj(+el.dataset.lat,+el.dataset.lng);
       var m=labelSizes[idx]||{{w:80,h:22,isTop:el.classList.contains("lb-top")}};
@@ -1238,11 +1258,12 @@ def page_map(site, series, pts):
       return {{el:el,ox:q.x,oy:q.y,x:q.x,y:q.y,cyOff:(bE-tE)/2,hw:Math.max(R+6,m.w/2)+6,hh:(tE+bE)/2+4}};
     }});
     function clamp(it){{
-      var mx=it.hw+10,Mx=Math.max(mx,W-it.hw-10),my=it.hh-it.cyOff+12,My=Math.max(my,H-it.hh-it.cyOff-16);
+      var mx=it.hw+12,Mx=Math.max(mx,W-it.hw-12),my=it.hh-it.cyOff+54,My=Math.max(my,H-it.hh-it.cyOff-48);
       it.x=Math.max(mx,Math.min(Mx,it.x));it.y=Math.max(my,Math.min(My,it.y));
+      if(it.y+it.cyOff+it.hh>H-152&&it.x+it.hw>W-56){{it.x=Math.max(mx,W-it.hw-58);}}
     }}
-    for(var it=0;it<44;it++){{
-      var hard=it>=28;
+    for(var it=0;it<72;it++){{
+      var hard=it>=44;
       for(var i=0;i<res.length;i++)for(var j=i+1;j<res.length;j++){{
         var a=res[i],b=res[j],dx=b.x-a.x,dy=(b.y+b.cyOff)-(a.y+a.cyOff);
         var ox=(a.hw+b.hw)-Math.abs(dx),oy=(a.hh+b.hh)-Math.abs(dy);
@@ -1251,7 +1272,7 @@ def page_map(site, series, pts):
           else{{var sy=dy===0?(b.oy>=a.oy?1:-1):(dy>0?1:-1);a.y-=sy*oy*0.5;b.y+=sy*oy*0.5;}}
         }}
       }}
-      if(!hard)res.forEach(function(k){{k.x+=(k.ox-k.x)*0.06;k.y+=(k.oy-k.y)*0.06;}});
+      if(!hard)res.forEach(function(k){{k.x+=(k.ox-k.x)*0.035;k.y+=(k.oy-k.y)*0.035;}});
       res.forEach(clamp);
     }}
     return res;
@@ -1262,13 +1283,13 @@ def page_map(site, series, pts):
     var p=pal();
     ctx.setTransform(DPR,0,0,DPR,0,0);
     ctx.fillStyle=p.land;ctx.fillRect(0,0,W,H);
-    var step=state.zoom<8.5?0.5:(state.zoom<10?0.2:0.1);
+    var step=state.zoom<6.2?2.0:(state.zoom<8.2?1.0:(state.zoom<9.8?0.2:0.1));
     var cx=mercX(state.lng,state.zoom),cy=mercY(state.lat,state.zoom);
     var tl=invMerc(cx-W/2,cy-H/2,state.zoom),br=invMerc(cx+W/2,cy+H/2,state.zoom);
     ctx.strokeStyle=p.grid;ctx.lineWidth=1;ctx.font="9.5px ui-monospace,Consolas,monospace";ctx.fillStyle=p.gridTxt;
     for(var la=Math.floor(br.lat/step)*step;la<=Math.ceil(tl.lat/step)*step+1e-6;la+=step){{
       var y=proj(la,state.lng).y;ctx.beginPath();ctx.moveTo(0,y);ctx.lineTo(W,y);ctx.stroke();
-      if(y>22&&y<H-22){{ctx.textAlign="left";ctx.textBaseline="bottom";ctx.fillText(la.toFixed(1)+"°N",10,y-2);}}
+      if(y>22&&y<H-22){{ctx.textAlign="left";ctx.textBaseline="bottom";ctx.fillText(la.toFixed(step>=1?0:1)+"°N",10,y-2);}}
     }}
     for(var ln=Math.floor(tl.lng/step)*step;ln<=Math.ceil(br.lng/step)*step+1e-6;ln+=step){{
       var x=proj(state.lat,ln).x;ctx.beginPath();ctx.moveTo(x,0);ctx.lineTo(x,H);ctx.stroke();
@@ -1279,9 +1300,19 @@ def page_map(site, series, pts):
     drawSmoothPoly(DIANSHAN,p.water,p.coast,0.7,false);
     drawSmoothPoly(WEST_LAKE,p.water,p.coast,0.9,false);
     var rs=Math.max(1,Math.min(2.4,(state.zoom-7)*0.55));
+    drawSmoothLine(YANGTZE,p.river,Math.max(1.8,2.6*rs));drawSmoothLine(YANGTZE,p.coast,0.45);
+    drawSmoothLine(YELLOW_RIVER,p.river,Math.max(1.6,2.1*rs));
+    drawSmoothLine(WEI_RIVER,p.river,Math.max(1.4,2.0*rs));
     drawSmoothLine(QIANTANG,p.river,4.2*rs);drawSmoothLine(QIANTANG,p.coast,0.6);
     drawSmoothLine(HUANGPU,p.river,3.0*rs);drawSmoothLine(HUANGPU,p.coast,0.5);
     drawSmoothLine(SUZHOU_CK,p.river,1.7*rs);drawSmoothLine(GRAND_CANAL,p.river,1.5*rs);
+    if(state.zoom>=9.6){{
+      var wp=XIAN_WALL.map(function(pt){{return proj(pt[0],pt[1]);}});
+      ctx.save();ctx.strokeStyle=p.coast;ctx.lineWidth=2.0;ctx.beginPath();
+      ctx.moveTo(wp[0].x,wp[0].y);for(var wi=1;wi<wp.length;wi++)ctx.lineTo(wp[wi].x,wp[wi].y);
+      ctx.closePath();ctx.stroke();ctx.restore();
+    }}
+    drawSmoothLine(ROUTE_XA_HZ,p.rail,1.15,[5,6]);
     drawSmoothLine(RAIL_HZ_SH,p.rail,1.1,[4,6]);
     LABELS.forEach(function(lb){{
       if(state.zoom<lb.min||state.zoom>lb.max)return;
@@ -1318,10 +1349,14 @@ def page_map(site, series, pts):
       }} else hop=null;
     }}
 
-    var isOv=state.zoom<9.2;
-    if(pinsEl&&lastOv!==isOv){{pinsEl.classList.toggle("is-overview",isOv);lastOv=isOv;measurePins();}}
+    var isOv=state.zoom<9.2,isWide=state.zoom<7.2;
+    if(pinsEl&&(lastOv!==isOv||lastWide!==isWide)){{
+      pinsEl.classList.toggle("is-overview",isOv);
+      pinsEl.classList.toggle("is-wide",isWide);
+      lastOv=isOv;lastWide=isWide;measurePins();
+    }}
     if(!labelSizes.length)measurePins();
-    var pos=separateAll(isOv);
+    var pos=separateAll(isOv,isWide);
     pos.forEach(function(it,idx){{
       if(Math.hypot(it.x-it.ox,it.y-it.oy)>5){{
         ctx.save();ctx.strokeStyle=p.anchor;ctx.lineWidth=1;
@@ -1335,7 +1370,7 @@ def page_map(site, series, pts):
 
     if(scaleBar&&scaleText){{
       var mpp=156543.03392*Math.cos(state.lat*Math.PI/180)/Math.pow(2,state.zoom);
-      var steps=[1,2,5,10,20,50,100],best=10;
+      var steps=[1,2,5,10,20,50,100,200,500],best=10;
       for(var si=0;si<steps.length;si++){{var wpx=steps[si]*1000/mpp;if(wpx>=42&&wpx<=115){{best=steps[si];break;}}if(wpx<42)best=steps[si];}}
       scaleBar.style.width=Math.round(Math.max(36,Math.min(115,best*1000/mpp)))+"px";
       scaleText.textContent=best+" km";
@@ -1352,6 +1387,7 @@ def page_map(site, series, pts):
     }}
     stopBtns.forEach(function(b,i){{b.classList.toggle("is-on",i===chosen);}});
     if(fpCity)fpCity.textContent=p.city+" · "+p.count+" 幅"+(p.date?" · "+p.date:"");
+    if(fpCityEn)fpCityEn.textContent=p.city_en||"";
     if(fpName)fpName.textContent=p.name;
     if(fpEn)fpEn.textContent=p.en;
     if(fpPic)fpPic.href=p.href;
@@ -1382,6 +1418,10 @@ def page_map(site, series, pts):
   function setCity(city,instant){{
     tabs.forEach(function(t){{t.classList.toggle("is-on",t.dataset.city===city);}});
     var list=city==="all"?PTS:PTS.filter(function(p){{return p.city===city;}});
+    if(city!=="all"&&PTS[chosen]&&PTS[chosen].city!==city){{
+      var fi=PTS.findIndex(function(p){{return p.city===city;}});
+      if(fi>=0)chooseStop(fi,instant);
+    }}
     var v=fitView(list);
     if(instant){{state=v;render();}}else flyTo(v);
   }}
@@ -1391,7 +1431,7 @@ def page_map(site, series, pts):
   canvas.addEventListener("pointermove",function(e){{
     if(!drag)return;var dx=e.clientX-lx,dy=e.clientY-ly;lx=e.clientX;ly=e.clientY;
     var n=invMerc(mercX(state.lng,state.zoom)-dx,mercY(state.lat,state.zoom)-dy,state.zoom);
-    state.lat=Math.max(29.3,Math.min(32.1,n.lat));state.lng=Math.max(119.2,Math.min(122.6,n.lng));render();
+    state.lat=Math.max(27.0,Math.min(37.5,n.lat));state.lng=Math.max(104.5,Math.min(124.5,n.lng));render();
   }});
   canvas.addEventListener("pointerup",function(){{drag=false;canvas.style.cursor="grab";}});
   canvas.addEventListener("pointercancel",function(){{drag=false;canvas.style.cursor="grab";}});
@@ -1399,10 +1439,10 @@ def page_map(site, series, pts):
     e.preventDefault();if(animId){{cancelAnimationFrame(animId);animId=0;}}
     var rc=canvas.getBoundingClientRect(),mx=e.clientX-rc.left,my=e.clientY-rc.top;
     var b=invMerc(mercX(state.lng,state.zoom)+mx-W/2,mercY(state.lat,state.zoom)+my-H/2,state.zoom);
-    var nz=Math.max(7.0,Math.min(14.5,state.zoom-e.deltaY*0.0022));state.zoom=nz;
+    var nz=Math.max(4.2,Math.min(14.5,state.zoom-e.deltaY*0.0022));state.zoom=nz;
     var c=invMerc(mercX(b.lng,nz)-(mx-W/2),mercY(b.lat,nz)-(my-H/2),nz);
-    state.lat=Math.max(29.3,Math.min(32.1,c.lat));state.lng=Math.max(119.2,Math.min(122.6,c.lng));
-    if(nz<9.2)tabs.forEach(function(t){{t.classList.toggle("is-on",t.dataset.city==="all");}});
+    state.lat=Math.max(27.0,Math.min(37.5,c.lat));state.lng=Math.max(104.5,Math.min(124.5,c.lng));
+    if(nz<7.2)tabs.forEach(function(t){{t.classList.toggle("is-on",t.dataset.city==="all");}});
     render();
   }},{{passive:false}});
 
@@ -1410,7 +1450,7 @@ def page_map(site, series, pts):
   stopBtns.forEach(function(b,i){{b.addEventListener("click",function(){{chooseStop(i,false);}});}});
   tabs.forEach(function(t){{t.addEventListener("click",function(){{setCity(t.dataset.city,false);}});}});
   document.getElementById("z-in").addEventListener("click",function(){{flyTo({{lat:state.lat,lng:state.lng,zoom:Math.min(14.5,state.zoom+1)}});}});
-  document.getElementById("z-out").addEventListener("click",function(){{flyTo({{lat:state.lat,lng:state.lng,zoom:Math.max(7.0,state.zoom-1)}});}});
+  document.getElementById("z-out").addEventListener("click",function(){{flyTo({{lat:state.lat,lng:state.lng,zoom:Math.max(4.2,state.zoom-1)}});}});
   document.getElementById("z-all").addEventListener("click",function(){{setCity("all",false);}});
 
   if(window.MutationObserver)new MutationObserver(render).observe(document.documentElement,{{attributes:true,attributeFilter:["data-theme","class"]}});
@@ -1431,7 +1471,7 @@ def page_map(site, series, pts):
       <div class="fp-card">
         <a class="fp-picture" id="fp-pic" href="{p0['href']}"><img id="fp-img" src="{p0['slides'][0]}" alt="{esc(p0['name'])}"></a>
         <div class="fp-info">
-          <div class="fp-city-row"><span id="fp-city">{esc(p0['city'])} · {p0['count']} 幅</span><span>{esc(p0['city_en'])}</span></div>
+          <div class="fp-city-row"><span id="fp-city">{esc(p0['city'])} · {p0['count']} 幅</span><span id="fp-city-en">{esc(p0['city_en'])}</span></div>
           <h2 id="fp-name">{esc(p0['name'])}</h2>
           <span class="fp-en" id="fp-en" lang="en">{esc(p0['en'])}</span>
           <a class="fp-book" id="fp-link" href="{p0['href']}"><span id="fp-link-text">进入《{esc(p0['series_title'])}》影集</span>{ARROW_SVG}</a>

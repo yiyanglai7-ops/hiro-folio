@@ -1243,6 +1243,9 @@ dialog.viewer button:hover{color:var(--stamp)}
 #pins.is-overview .pin-dot{width:40px; height:40px}
 #pins.is-overview .pin-name{font-size:10.5px; top:24px; padding:1px 7px}
 #pins.is-overview .pin.lb-top .pin-name{top:auto; bottom:24px}
+#pins.is-wide .pin-dot{width:34px; height:34px}
+#pins.is-wide .pin-name{font-size:10px; top:21px; padding:1px 6px}
+#pins.is-wide .pin.lb-top .pin-name{top:auto; bottom:21px}
 
 /* ---------- 163 张真实 EXIF 光学档案 (.exposure) ---------- */
 .exposure{
