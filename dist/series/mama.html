@@ -15,10 +15,11 @@
 <meta name="theme-color" content="#13110e">
 <link rel="preload" href="../assets/fonts/ebgaramond-400-normal.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="../assets/fonts/mrssaintdelafield.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="preload" href="../assets/fonts/cjk-8d8767d2.woff2" as="font" type="font/woff2" crossorigin>
-<style>@font-face{font-family:"Noto Serif SC";font-style:normal;font-weight:400;font-display:swap;src:url(../assets/fonts/cjk-8d8767d2.woff2) format("woff2")}</style>
+<link rel="preload" href="../assets/fonts/cjk-6c17216a.woff2" as="font" type="font/woff2" crossorigin>
+<style>@font-face{font-family:"Noto Serif SC";font-style:normal;font-weight:400;font-display:swap;src:url(../assets/fonts/cjk-6c17216a.woff2) format("woff2")}</style>
 <link rel="stylesheet" href="../assets/style.css">
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' fill='%2313110e'/><circle cx='16' cy='16' r='7' fill='none' stroke='%23ece4d5' stroke-width='1.5'/></svg>">
+<script>window.HIRO_BGM="../assets/audio/bgm.mp3";</script>
 </head>
 <body class="on-series">
 <header class="site-head">
@@ -39,11 +40,24 @@
       <a href="../series/mama.html" aria-current="page"><span class="vp-zh">老妈</span><span class="vp-en" lang="en">Dearest Mom</span><span class="vp-cnt">25</span></a><a href="../series/shuibuxing.html"><span class="vp-zh">睡不醒的恋胖子</span><span class="vp-en" lang="en">Bookshop Reverie</span><span class="vp-cnt">51</span></a><a href="../series/haichuang.html"><span class="vp-zh">简青旭</span><span class="vp-en" lang="en">Golden Ginkgo</span><span class="vp-cnt">34</span></a><a href="../series/shanghai.html"><span class="vp-zh">上海</span><span class="vp-en" lang="en">Autumn in Shanghai</span><span class="vp-cnt">53</span></a>
     </div>
     <span class="tool-sep" aria-hidden="true"></span>
-    <button class="sound-btn" type="button" aria-label="开关背景音乐与快门音效" aria-pressed="true" title="背景音乐与快门音效">
-      <svg viewBox="0 0 24 24"><path d="M11 5L6 9H2v6h4l5 4V5z"/>
-      <path class="s-waves" d="M15.5 8.5a5 5 0 0 1 0 7M19 5a10 10 0 0 1 0 14"/>
-      <path class="s-mute" d="M16 9l5 6M21 9l-5 6"/></svg>
-    </button>
+    <div class="sound-wrap">
+      <button class="sound-btn" type="button" aria-label="开关背景音乐与调节音量" aria-pressed="true" aria-expanded="false" title="背景音乐与音量">
+        <svg viewBox="0 0 24 24"><path d="M11 5L6 9H2v6h4l5 4V5z"/>
+        <path class="s-waves" d="M15.5 8.5a5 5 0 0 1 0 7M19 5a10 10 0 0 1 0 14"/>
+        <path class="s-mute" d="M16 9l5 6M21 9l-5 6"/></svg>
+      </button>
+      <div class="sound-pop" hidden>
+        <div class="sound-pop-head">
+          <span>AUDIO · 音量</span>
+          <b class="sound-pct">68%</b>
+        </div>
+        <div class="sound-slider-row">
+          <button type="button" class="sound-mute-btn" aria-pressed="true">开</button>
+          <input type="range" class="sound-range" min="0" max="100" value="68" style="--pct:68%" aria-label="调节背景音乐音量">
+        </div>
+        <p class="sound-track">Erik Satie · Gymnopédie No.1</p>
+      </div>
+    </div>
     <button class="theme-btn" type="button" aria-label="切换纸本 / 暗房主题" aria-pressed="true" title="纸本 / 暗房"><i></i></button>
   </div>
 </header>

@@ -349,7 +349,7 @@ def collect_cjk_from_html(html_list):
     for extra in (
         "杭州湾东海太湖崇明岛嘉兴苏州杭州上海钱塘江西湖滨江区余杭仓前西湖区黄浦江苏州河徐汇衡复浦东嘉定奉贤"
         "全部人像纪念城市漫游精选印样换一组排法共卷幅重播开场双栏画册三栏印样底片索引看全部照片西西弗书店滨江天街滨江宝龙海创园"
-        "常用焦段最常用光圈快门感光度张至拍摄历程"
+        "常用焦段最常用光圈快门感光度张至拍摄历程音量开关静音"
     ):
         for ch in extra:
             if ord(ch) > 0x2E7F:
@@ -660,6 +660,7 @@ def header_block(site, series, cur_slug, base, cur_page=None, theme="dark"):
         f'<span class="vp-cnt">{len(s["shots"]):02d}</span></a>'
         for s in series
     )
+    track_line = '<p class="sound-track">Erik Satie · Gymnopédie No.1</p>' if BGM_REL else ''
     return f"""<header class="site-head">
   <nav class="head-nav" aria-label="主导航">
     {nav_a(base + "index.html", "主页", cur_page == "index")}
@@ -678,11 +679,24 @@ def header_block(site, series, cur_slug, base, cur_page=None, theme="dark"):
       {vols}
     </div>
     <span class="tool-sep" aria-hidden="true"></span>
-    <button class="sound-btn" type="button" aria-label="开关背景音乐与快门音效" aria-pressed="true" title="背景音乐与快门音效">
-      <svg viewBox="0 0 24 24"><path d="M11 5L6 9H2v6h4l5 4V5z"/>
-      <path class="s-waves" d="M15.5 8.5a5 5 0 0 1 0 7M19 5a10 10 0 0 1 0 14"/>
-      <path class="s-mute" d="M16 9l5 6M21 9l-5 6"/></svg>
-    </button>
+    <div class="sound-wrap">
+      <button class="sound-btn" type="button" aria-label="开关背景音乐与调节音量" aria-pressed="true" aria-expanded="false" title="背景音乐与音量">
+        <svg viewBox="0 0 24 24"><path d="M11 5L6 9H2v6h4l5 4V5z"/>
+        <path class="s-waves" d="M15.5 8.5a5 5 0 0 1 0 7M19 5a10 10 0 0 1 0 14"/>
+        <path class="s-mute" d="M16 9l5 6M21 9l-5 6"/></svg>
+      </button>
+      <div class="sound-pop" hidden>
+        <div class="sound-pop-head">
+          <span>AUDIO · 音量</span>
+          <b class="sound-pct">68%</b>
+        </div>
+        <div class="sound-slider-row">
+          <button type="button" class="sound-mute-btn" aria-pressed="true">开</button>
+          <input type="range" class="sound-range" min="0" max="100" value="68" style="--pct:68%" aria-label="调节背景音乐音量">
+        </div>
+        {track_line}
+      </div>
+    </div>
     <button class="theme-btn" type="button" aria-label="切换纸本 / 暗房主题" aria-pressed="{'true' if theme == 'dark' else 'false'}" title="纸本 / 暗房"><i></i></button>
   </div>
 </header>"""
@@ -1515,6 +1529,7 @@ def page_about(site, series, pts):
     <div>
       {paras}
       <p class="about-note">这本静态画册使用纯 HTML / CSS / 原生 JavaScript 生成，不依赖第三方框架或数据库。每一张作品均保留原始焦段、光圈、快门与感光度记录，并可点击放大进入影院级暗房灯箱。</p>
+      {'<p class="about-note">背景音乐：Erik Satie《Gymnopédie No.1》，Robin Alciatore 钢琴演奏（公有领域录音，来自 Wikimedia Commons）。右上角喇叭图标可随时开关。</p>' if BGM_REL else ''}
     </div>
   </section>
 </main>

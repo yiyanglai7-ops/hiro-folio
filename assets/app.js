@@ -40,18 +40,30 @@
     }, { once: true });
   });
 
-  /* ---------- 3. 机械快门 & 光圈棘轮音效 + 跨页自动背景音乐（默认开启） ---------- */
+  /* ---------- 3. 机械快门 & 光圈棘轮音效 + 跨页自动背景音乐（默认开启，68% 音量） ---------- */
   var HiroSound = (function () {
+    var DEFAULT_VOL = 0.68;
     var ctx = null;
     var enabled = true;
+    var vol = DEFAULT_VOL;
+    var lastVol = DEFAULT_VOL;
     var pendingOpeningClick = false;
     var bgm = null;
     var bgmRampId = 0;
     var lastSavedAt = 0;
     var bgmNeedsGesture = false;
     try {
-      if (localStorage.getItem('hiro-sound') === 'off') enabled = false;
+      var savedVol = parseFloat(localStorage.getItem('hiro-vol'));
+      if (isFinite(savedVol) && savedVol >= 0 && savedVol <= 1) {
+        vol = savedVol;
+        if (vol > 0.02) lastVol = vol;
+      }
+      if (localStorage.getItem('hiro-sound') === 'off' || vol <= 0) enabled = false;
     } catch (e) {}
+
+    function sGain(base) {
+      return base * (0.35 + 0.65 * Math.max(0, Math.min(1, vol)));
+    }
 
     function ensure() {
       if (!enabled) return null;
@@ -110,19 +122,19 @@
     }
     function syncBgm() {
       if (!bgm) return;
-      if (enabled) {
+      if (enabled && vol > 0) {
         if (bgm.paused) {
-          bgm.volume = 0.08;
+          bgm.volume = Math.min(0.10, vol * 0.2);
           var p = bgm.play();
           if (p && typeof p.then === 'function') {
             p.then(function () {
               bgmNeedsGesture = false;
-              rampVolume(0.42, 400);
+              rampVolume(vol, 480);
             }).catch(function (err) {
               if (err && err.name === 'NotAllowedError') bgmNeedsGesture = true;
             });
           } else {
-            rampVolume(0.42, 400);
+            rampVolume(vol, 480);
           }
         }
       } else {
@@ -135,7 +147,7 @@
         bgm = new Audio(window.HIRO_BGM);
         bgm.loop = true;
         bgm.preload = 'auto';
-        bgm.volume = 0.42;
+        bgm.volume = vol;
         bgm.addEventListener('loadedmetadata', function () {
           try {
             var saved = parseFloat(sessionStorage.getItem('hiro-bgm-time') || '0');
@@ -154,9 +166,35 @@
     }
 
     var api = {
-      isOn: function () { return enabled; },
+      isOn: function () { return enabled && vol > 0; },
+      getVolume: function () { return vol; },
+      setVolume: function (nextVol) {
+        var nv = Math.max(0, Math.min(1, isFinite(nextVol) ? nextVol : DEFAULT_VOL));
+        vol = nv;
+        try { localStorage.setItem('hiro-vol', nv.toFixed(2)); } catch (e) {}
+        if (nv > 0) {
+          lastVol = nv;
+          if (!enabled) {
+            enabled = true;
+            try { localStorage.setItem('hiro-sound', 'on'); } catch (e) {}
+          }
+        } else {
+          enabled = false;
+          try { localStorage.setItem('hiro-sound', 'off'); } catch (e) {}
+        }
+        if (bgmRampId) { clearInterval(bgmRampId); bgmRampId = 0; }
+        if (bgm) {
+          bgm.volume = nv;
+          syncBgm();
+        }
+        return vol;
+      },
       toggle: function () {
-        enabled = !enabled;
+        enabled = !(enabled && vol > 0);
+        if (enabled && vol <= 0.01) {
+          vol = lastVol > 0.05 ? lastVol : DEFAULT_VOL;
+          try { localStorage.setItem('hiro-vol', vol.toFixed(2)); } catch (e) {}
+        }
         try { localStorage.setItem('hiro-sound', enabled ? 'on' : 'off'); } catch (e) {}
         syncBgm();
         if (enabled) this.tick();
@@ -165,13 +203,13 @@
       shutter: function () {
         var c = ensure(); if (!c) return;
         var t = c.currentTime;
-        noiseBurst(c, t, 0.028, 2200, 1.4, 0.09);
-        thump(c, t, 150, 52, 0.042, 0.09);
-        noiseBurst(c, t + 0.038, 0.022, 1600, 1.6, 0.06);
+        noiseBurst(c, t, 0.028, 2200, 1.4, sGain(0.09));
+        thump(c, t, 150, 52, 0.042, sGain(0.09));
+        noiseBurst(c, t + 0.038, 0.022, 1600, 1.6, sGain(0.06));
       },
       tick: function () {
         var c = ensure(); if (!c) return;
-        noiseBurst(c, c.currentTime, 0.014, 3400, 2.5, 0.05);
+        noiseBurst(c, c.currentTime, 0.014, 3400, 2.5, sGain(0.05));
       },
       opening: function () {
         var c = ensure(); if (!c) return function () {};
@@ -184,7 +222,7 @@
         ticks.forEach(function (off) {
           timers.push(setTimeout(function () {
             if (cancelled || !enabled || !ctx || ctx.state !== 'running') return;
-            noiseBurst(ctx, ctx.currentTime, 0.014, 3200, 2.6, 0.055);
+            noiseBurst(ctx, ctx.currentTime, 0.014, 3200, 2.6, sGain(0.055));
           }, Math.round(off * 1000)));
         });
         timers.push(setTimeout(function () {
@@ -231,12 +269,82 @@
   })();
   window.HiroSound = HiroSound;
 
+  var soundWrap = doc.querySelector('.sound-wrap');
   var soundBtn = doc.querySelector('.sound-btn');
+  var soundPop = doc.querySelector('.sound-pop');
+  var soundRange = doc.querySelector('.sound-range');
+  var soundPct = doc.querySelector('.sound-pct');
+  var soundMuteBtn = doc.querySelector('.sound-mute-btn');
+  var volBtn = doc.querySelector('.vol-btn');
+  var volPop = doc.querySelector('.vol-pop');
+  var soundCloseTimer = 0;
+
+  function syncSoundUI() {
+    var on = HiroSound.isOn();
+    var pct = on ? Math.round(HiroSound.getVolume() * 100) : 0;
+    if (soundBtn) soundBtn.setAttribute('aria-pressed', on ? 'true' : 'false');
+    if (soundMuteBtn) {
+      soundMuteBtn.setAttribute('aria-pressed', on ? 'true' : 'false');
+      soundMuteBtn.textContent = on ? '开' : '关';
+    }
+    if (soundRange) {
+      soundRange.value = String(pct);
+      soundRange.style.setProperty('--pct', pct + '%');
+    }
+    if (soundPct) soundPct.textContent = on ? (pct + '%') : '静音';
+  }
+  function setSoundPop(open) {
+    if (!soundPop || !soundBtn) return;
+    clearTimeout(soundCloseTimer);
+    if (open && volPop && !volPop.hidden) {
+      volPop.hidden = true;
+      if (volBtn) volBtn.setAttribute('aria-expanded', 'false');
+    }
+    soundPop.hidden = !open;
+    soundBtn.setAttribute('aria-expanded', open ? 'true' : 'false');
+  }
   if (soundBtn) {
-    soundBtn.setAttribute('aria-pressed', HiroSound.isOn() ? 'true' : 'false');
-    soundBtn.addEventListener('click', function () {
-      var on = HiroSound.toggle();
-      soundBtn.setAttribute('aria-pressed', on ? 'true' : 'false');
+    syncSoundUI();
+    soundBtn.addEventListener('click', function (e) {
+      e.stopPropagation();
+      if (root.classList.contains('mouse')) {
+        HiroSound.toggle();
+        syncSoundUI();
+        setSoundPop(true);
+      } else {
+        setSoundPop(soundPop ? soundPop.hidden : false);
+      }
+    });
+  }
+  if (soundMuteBtn) {
+    soundMuteBtn.addEventListener('click', function (e) {
+      e.stopPropagation();
+      HiroSound.toggle();
+      syncSoundUI();
+    });
+  }
+  if (soundRange) {
+    soundRange.addEventListener('input', function () {
+      HiroSound.setVolume(Number(soundRange.value) / 100);
+      syncSoundUI();
+    });
+  }
+  if (soundWrap && soundPop) {
+    soundWrap.addEventListener('pointerenter', function (e) {
+      if (e.pointerType === 'mouse') setSoundPop(true);
+    });
+    soundWrap.addEventListener('pointerleave', function (e) {
+      if (e.pointerType !== 'mouse') return;
+      clearTimeout(soundCloseTimer);
+      soundCloseTimer = setTimeout(function () {
+        if (!soundPop.contains(doc.activeElement)) setSoundPop(false);
+      }, 180);
+    });
+    doc.addEventListener('click', function (e) {
+      if (!soundPop.hidden && !soundWrap.contains(e.target)) setSoundPop(false);
+    });
+    doc.addEventListener('keydown', function (e) {
+      if (e.key === 'Escape' && !soundPop.hidden) setSoundPop(false);
     });
   }
 
@@ -281,12 +389,11 @@
   }
 
   /* ---------- 5. 卷目快捷菜单 + 重播开场 ---------- */
-  var volBtn = doc.querySelector('.vol-btn');
-  var volPop = doc.querySelector('.vol-pop');
   if (volBtn && volPop) {
     volBtn.addEventListener('click', function (e) {
       e.stopPropagation();
       var open = volPop.hidden;
+      if (open) setSoundPop(false);
       volPop.hidden = !open;
       volBtn.setAttribute('aria-expanded', open ? 'true' : 'false');
       HiroSound.tick();
