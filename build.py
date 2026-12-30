@@ -298,6 +298,7 @@ def collect():
             "lede": meta.get("lede", ""),
             "theme": theme,
             "order": meta.get("order", 999),
+            "hero": meta.get("hero", True),
             "pair": meta.get("pair") or [],
             "picks": meta.get("picks") or [],
             "places": meta.get("places", []),
@@ -811,10 +812,11 @@ def page_index(site, series, pts):
                 "h": sh["h"],
             }
             curated.append(entry)
-    # 交错排序让轮播与精选墙画面丰富多变
-    max_len = max((len(s["picks"]) for s in series), default=1)
+    # 交错排序让轮播与精选墙画面丰富多变（支持 hero: false 跳过指定卷）
+    hero_series = [s for s in series if s.get("hero", True)]
+    max_len = max((len(s["picks"]) for s in hero_series), default=1)
     for k in range(max_len):
-        for s in series:
+        for s in hero_series:
             if k < len(s["picks"]):
                 sh = next((x for x in s["shots"] if x["seq"] == s["picks"][k]), None)
                 if sh:
