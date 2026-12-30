@@ -59,6 +59,25 @@ def esc(s):
             .replace(">", "&gt;").replace('"', "&quot;"))
 
 
+def shot_v(sh):
+    return hashlib.md5(str(sh.get("lqip") or "").encode("utf-8")).hexdigest()[:6]
+
+
+def shot_url(base, slug, fn, sh):
+    return f"{base}img/{slug}/{fn}?v={shot_v(sh)}"
+
+
+_ASSET_VER = {}
+
+
+def asset_v(rel_name):
+    if rel_name not in _ASSET_VER:
+        p = os.path.join(ASSETS, rel_name)
+        _ASSET_VER[rel_name] = hashlib.md5(open(p, "rb").read()).hexdigest()[:6] if os.path.exists(p) else ""
+    v = _ASSET_VER[rel_name]
+    return f"?v={v}" if v else ""
+
+
 def slugify(name):
     s = re.sub(r"\s+", "-", name.strip().lower())
     s = re.sub(r"[^\w\-\u4e00-\u9fff]+", "-", s)
@@ -727,7 +746,7 @@ def head_common(site, series, cur_slug, base, theme, title, desc, extra="", cur_
     bg_hex = "#13110e" if theme == "dark" else "#f5efe4"
     fg_enc = "%23ece4d5" if theme == "dark" else "%231b1713"
     bg_enc = "%2313110e" if theme == "dark" else "%23f5efe4"
-    opening_tag = f'<script src="{base}assets/opening.js" defer></script>\n' if cur_page == "index" else ""
+    opening_tag = f'<script src="{base}assets/opening.js{asset_v("opening.js")}" defer></script>\n' if cur_page == "index" else ""
     bgm_tag = f'<script>window.HIRO_BGM="{base}{BGM_REL}";</script>\n' if BGM_REL else ""
     cls_attr = f' class="{body_cls}"' if body_cls else ""
     return f"""<!doctype html>
@@ -749,7 +768,7 @@ def head_common(site, series, cur_slug, base, theme, title, desc, extra="", cur_
 <link rel="preload" href="{base}assets/fonts/mrssaintdelafield.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="{base}assets/fonts/__CJK_FONT__" as="font" type="font/woff2" crossorigin>
 <style>@font-face{{font-family:"Noto Serif SC";font-style:normal;font-weight:400;font-display:swap;src:url({base}assets/fonts/__CJK_FONT__) format("woff2")}}</style>
-<link rel="stylesheet" href="{base}assets/style.css">
+<link rel="stylesheet" href="{base}assets/style.css{asset_v("style.css")}">
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' fill='{bg_enc}'/><circle cx='16' cy='16' r='7' fill='none' stroke='{fg_enc}' stroke-width='1.5'/></svg>">
 {opening_tag}{bgm_tag}{extra}</head>
 <body{cls_attr}>
@@ -799,8 +818,8 @@ def page_index(site, series, pts):
             sh = next((x for x in s["shots"] if x["seq"] == seq), None)
             if not sh:
                 continue
-            thumb = f"img/{s['slug']}/{sh['variants'][min(1, len(sh['variants']) - 1)][0]}"
-            full = f"img/{s['slug']}/{sh['variants'][-1][0]}"
+            thumb = shot_url("", s["slug"], sh["variants"][min(1, len(sh["variants"]) - 1)][0], sh)
+            full = shot_url("", s["slug"], sh["variants"][-1][0], sh)
             entry = {
                 "title": s["title"],
                 "sub": hero_sub(s, sh),
@@ -824,8 +843,8 @@ def page_index(site, series, pts):
                         "title": s["title"],
                         "sub": hero_sub(s, sh),
                         "exif": sh.get("line", ""),
-                        "thumb": f"img/{s['slug']}/{sh['variants'][min(1, len(sh['variants']) - 1)][0]}",
-                        "full": f"img/{s['slug']}/{sh['variants'][-1][0]}",
+                        "thumb": shot_url("", s["slug"], sh["variants"][min(1, len(sh["variants"]) - 1)][0], sh),
+                        "full": shot_url("", s["slug"], sh["variants"][-1][0], sh),
                         "w": sh["w"],
                         "h": sh["h"],
                     })
@@ -842,8 +861,8 @@ def page_index(site, series, pts):
         pair = s["pair"] or [1, min(2, len(s["shots"]))]
         sh_l = next((x for x in s["shots"] if x["seq"] == pair[0]), s["shots"][0])
         sh_p = next((x for x in s["shots"] if x["seq"] == pair[1]), s["shots"][min(1, len(s["shots"]) - 1)])
-        src_l = f"img/{s['slug']}/{sh_l['variants'][min(1, len(sh_l['variants']) - 1)][0]}"
-        src_p = f"img/{s['slug']}/{sh_p['variants'][min(1, len(sh_p['variants']) - 1)][0]}"
+        src_l = shot_url("", s["slug"], sh_l["variants"][min(1, len(sh_l["variants"]) - 1)][0], sh_l)
+        src_p = shot_url("", s["slug"], sh_p["variants"][min(1, len(sh_p["variants"]) - 1)][0], sh_p)
         place_str = s["city"] or s["date_str"]
         even_cls = " is-even" if idx % 2 == 1 else ""
         edits_html.append(f"""  <a class="edit reveal{even_cls}" data-cat="{esc(s['category'])}" href="series/{s['slug']}.html" aria-label="进入《{esc(s['title'])}》">
@@ -931,7 +950,7 @@ def page_index(site, series, pts):
 {viewer_dialog()}
 <script>window.HERO_PLAYLIST={json.dumps(hero_list, ensure_ascii=False)};
 window.CURATED_PRINTS={json.dumps(curated, ensure_ascii=False)};</script>
-<script src="assets/app.js" defer></script>
+<script src="assets/app.js{asset_v("app.js")}" defer></script>
 </body></html>
 """
     return body
@@ -947,9 +966,9 @@ def page_series(site, series, idx):
 
     shots_html = []
     for i, sh in enumerate(s["shots"], 1):
-        srcset = ", ".join(f"{base}img/{s['slug']}/{v[0]} {v[1]}w" for v in sh["variants"])
-        single = f"{base}img/{s['slug']}/{sh['variants'][0][0]}"
-        full = f"{base}img/{s['slug']}/{sh['variants'][-1][0]}"
+        srcset = ", ".join(f"{shot_url(base, s['slug'], v[0], sh)} {v[1]}w" for v in sh["variants"])
+        single = shot_url(base, s["slug"], sh["variants"][0][0], sh)
+        full = shot_url(base, s["slug"], sh["variants"][-1][0], sh)
         exif = sh["line"] or sh["caption"]
         img_attr = ('loading="eager"' + (' fetchpriority="high"' if i == 1 else '')
                     if i <= 4 else 'loading="lazy" decoding="async"')
@@ -1011,7 +1030,7 @@ def page_series(site, series, idx):
 {viewer_dialog()}
 <script>window.PLACE_INFO={json.dumps(s.get("places") or [], ensure_ascii=False)};
 window.PLACE_DATE="{fmt_date(s.get("date"))}";</script>
-<script src="{base}assets/app.js" defer></script>
+<script src="{base}assets/app.js{asset_v("app.js")}" defer></script>
 </body></html>
 """
     return body
@@ -1047,7 +1066,7 @@ def collect_places(site, series):
             # 供左侧相片画页轮播的 4 张图
             slides = []
             for sh in shots[:4]:
-                slides.append(f'img/{s["slug"]}/{sh["variants"][min(1, len(sh["variants"]) - 1)][0]}')
+                slides.append(shot_url("", s["slug"], sh["variants"][min(1, len(sh["variants"]) - 1)][0], sh))
             pts.append({
                 "id": f'{s["slug"]}-{i}',
                 "name": pl.get("name") or s["title"],
@@ -1503,7 +1522,7 @@ def page_map(site, series, pts):
 {colophon_block(site, base)}
 {viewer_dialog()}
 {engine_js}
-<script src="assets/app.js" defer></script>
+<script src="assets/app.js{asset_v("app.js")}" defer></script>
 </body></html>
 """
     return body
@@ -1522,8 +1541,8 @@ def page_about(site, series, pts):
             if sh:
                 samples.append({
                     "title": s["title"], "exif": sh.get("line", ""),
-                    "thumb": f"img/{s['slug']}/{sh['variants'][min(1, len(sh['variants']) - 1)][0]}",
-                    "full": f"img/{s['slug']}/{sh['variants'][-1][0]}",
+                    "thumb": shot_url("", s["slug"], sh["variants"][min(1, len(sh["variants"]) - 1)][0], sh),
+                    "full": shot_url("", s["slug"], sh["variants"][-1][0], sh),
                     "w": sh["w"], "h": sh["h"],
                 })
     paras = ""
@@ -1578,7 +1597,7 @@ def page_about(site, series, pts):
 {colophon_block(site, base)}
 {viewer_dialog()}
 <script>window.GEAR_SAMPLES={json.dumps(samples, ensure_ascii=False)};</script>
-<script src="assets/app.js" defer></script>
+<script src="assets/app.js{asset_v("app.js")}" defer></script>
 </body></html>
 """
     return body

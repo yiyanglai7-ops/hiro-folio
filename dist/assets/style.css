@@ -993,7 +993,7 @@ html.mouse .edit:hover .open-link .arrow{translate:5px 0}
   filter:blur(14px); transform:scale(1.06); transition:opacity .55s var(--ease);
 }
 .frame.done::after{opacity:0}
-.frame img{position:relative; z-index:1; width:100%; height:auto; transition:transform .9s var(--ease)}
+.frame img{position:relative; z-index:1; width:100%; height:100%; object-fit:cover; transition:transform .9s var(--ease)}
 .shot:hover .frame img{transform:scale(1.02)}
 .shots.mode-contact .frame{aspect-ratio:3/2 !important}
 .shots.mode-contact .frame img{height:100%; object-fit:cover; object-position:50% 24%}
